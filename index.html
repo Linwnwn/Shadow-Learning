@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow Learning - 影子学习</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600&display=swap');
+
+/* ==================== 基础变量 ==================== */
+:root {
+  --bg-start: #c8c2d8;
+  --bg-mid: #b5bcdc;
+  --bg-end: #a8b5d6;
+  --glass-bg: rgba(255, 255, 255, 0.18);
+  --glass-bg-light: rgba(255, 255, 255, 0.28);
+  --glass-border: rgba(255, 255, 255, 0.45);
+  --glass-shadow: rgba(90, 70, 140, 0.18);
+  --primary: #8a7a9e;
+  --primary-light: #b5a8cc;
+  --accent: #c8a0b0;
+  --accent-light: #e0c0cc;
+  --text: #3a3550;
+  --text-soft: #5a5270;
+  --text-light: rgba(255,255,255,0.95);
+  --text-muted: rgba(255,255,255,0.6);
+  --highlight-glass: rgba(200, 190, 220, 0.35);
+  --reading-glass: rgba(180, 155, 210, 0.4);
+  --success: #7aab8e;
+  --danger: #b08080;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans SC', 'Fraunces', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-mid) 50%, var(--bg-end) 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  line-height: 1.6;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* 背景装饰圆 */
+body::before {
+  content: '';
+  position: fixed;
+  top: -15vh;
+  right: -10vw;
+  width: 55vw;
+  height: 55vw;
+  background: radial-gradient(circle, rgba(200,180,210,0.35) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed;
+  bottom: -20vh;
+  left: -15vw;
+  width: 60vw;
+  height: 60vw;
+  background: radial-gradient(circle, rgba(160,180,210,0.3) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ==================== 玻璃容器 ==================== */
+.container { max-width: 960px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+
+/* Header */
+header {
+  text-align: center;
+  padding: 48px 0 36px;
+  position: relative;
+}
+header h1 {
+  font-family: 'Fraunces', serif;
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.5px;
+  text-shadow: 0 2px 20px rgba(160,140,190,0.3);
+}
+header p {
+  color: var(--text-soft);
+  margin-top: 8px;
+  font-size: 1.05rem;
+  font-weight: 300;
+  letter-spacing: 0.5px;
+}
+
+/* ==================== 玻璃卡片 ==================== */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: 0 8px 40px var(--glass-shadow), inset0 1px 0 rgba(255,255,255,0.5);
+  margin-bottom: 24px;
+  transition: box-shadow 0.3s;
+}
+.glass:hover { box-shadow: 0 12px 56px var(--glass-shadow), inset 0 1px 0 rgba(255,255,255,0.5); }
+
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  letter-spacing: 0.2px;
+}
+
+/* ==================== 输入区域 ==================== */
+textarea {
+  width: 100%;
+  min-height: 160px;
+  padding: 18px 20px;
+  border: 1.5px solid rgba(180, 170, 200, 0.3);
+  border-radius: 16px;
+  font-size: 1rem;
+  resize: vertical;
+  background: rgba(255,255,255,0.12);
+  color: var(--text);
+  transition: border-color 0.25s, background 0.25s;
+  font-family: inherit;
+  backdrop-filter: blur(12px);
+}
+textarea::placeholder { color: rgba(90, 80, 110, 0.45); }
+textarea:focus {
+  outline: none;
+  border-color: var(--primary-light);
+  background: rgba(255,255,255,0.18);
+}
+
+/* 文件上传 */
+.file-input-wrapper { position: relative; display: inline-block; margin-top: 14px; }
+.file-input-wrapper input[type="file"] { position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: 1.5px dashed rgba(180,170,200,0.5);
+  border-radius: 12px;
+  color: var(--text-soft);
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.25s;
+  backdrop-filter: blur(8px);
+  background: rgba(255,255,255,0.1);
+}
+.file-label:hover {
+  border-color: var(--primary-light);
+  background: rgba(255,255,255,0.2);
+  color: var(--text);
+}
+
+/* ==================== 按钮 ==================== */
+.btn-row { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.btn {
+  padding: 12px 26px;
+  border: none;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.2px;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(138,122,158,0.35);
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(138,122,158,0.45);
+}
+.btn-secondary {
+  background: var(--glass-bg-light);
+  color: var(--text);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 4px 16px rgba(90,70,140,0.1);
+}
+.btn-secondary:hover {
+  background: rgba(255,255,255,0.32);
+  transform: translateY(-2px);
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+
+/* ==================== 历史记录 ==================== */
+.history-section {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  box-shadow: 0 8px 40px var(--glass-shadow);
+}
+.history-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+.history-list::-webkit-scrollbar { width: 4px; }
+.history-list::-webkit-scrollbar-track { background: transparent; }
+.history-list::-webkit-scrollbar-thumb { background: rgba(180,170,200,0.3); border-radius: 2px; }
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.22s;
+  backdrop-filter: blur(12px);
+}
+.history-item:hover {
+  background: rgba(255,255,255,0.22);
+  border-color: rgba(200,190,220,0.5);
+  transform: translateX(4px);
+}
+.history-item-text { flex: 1; font-size: 0.9rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-item-time { font-size: 0.78rem; color: rgba(90,80,110,0.55); white-space: nowrap; }
+.history-item-del {
+  background: none;
+  border: none;
+  color: rgba(90,80,110,0.4);
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: 1.2rem;
+  line-height: 1;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+.history-item-del:hover { color: var(--danger); background: rgba(176,128,128,0.15); }
+.history-empty { text-align: center; color: var(--text-soft); padding: 28px; font-size: 0.9rem; opacity: 0.6; }
+
+/* ==================== 控制面板 ==================== */
+.controls { display: none; }
+.controls.active { display: block; }
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.control-row:last-child { margin-bottom: 0; }
+.control-label { font-weight: 600; min-width: 80px; font-size: 0.95rem; color: var(--text); }
+
+/* 开关 */
+.toggle {
+  position: relative;
+  width: 52px;
+  height: 28px;
+  background: rgba(180,170,200,0.3);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.3s;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+.toggle.active { background: linear-gradient(135deg, var(--success), #8fc4a8); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 8px rgba(90,70,140,0.2);
+}
+.toggle.active::after { transform: translateX(24px); }
+.toggle-label { font-size: 0.92rem; color: var(--text-soft); }
+
+/* 滑块 */
+input[type="range"] {
+  flex: 1;
+  min-width: 150px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(180,170,200,0.3);
+  outline: none;
+  -webkit-appearance: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(138,122,158,0.4);
+  transition: transform 0.2s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+.speed-value { min-width: 50px; text-align: center; font-weight: 700; color: var(--primary); font-size: 0.95rem; }
+
+/* 进度条 */
+.sentence-counter { font-size: 0.88rem; color: var(--text-soft); margin-left: auto; }
+.progress-bar {
+  height: 4px;
+  background: rgba(180,170,200,0.2);
+  border-radius: 2px;
+  margin-top: 14px;
+  overflow: hidden;
+  display: none;
+}
+.progress-bar.active { display: block; }
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--accent-light));
+  border-radius: 2px;
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 0%;
+}
+
+/* ==================== 文章内容 ==================== */
+.article-section { display: none; }
+.article-section.active { display: block; }
+.article-content {
+  font-size: 1.2rem;
+  line-height: 2.3;
+  color: var(--text);
+  word-wrap: break-word;
+  position: relative;
+  padding: 4px 0;
+}
+
+.word {
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s;
+  padding: 1px 3px;
+  border-radius: 5px;
+}
+.word:hover { color: var(--primary); }
+.word.highlight {
+  background: var(--highlight-glass);
+  border-radius: 6px;
+}
+.word.reading {
+  background: var(--reading-glass);
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(90,70,140,0.3);
+}
+
+/* 无内容提示 */
+.no-content {
+  text-align: center;
+  padding: 64px 20px;
+  display: block;
+  color: var(--text-soft);
+}
+.no-content.hidden { display: none; }
+.no-content-icon { width: 80px; height: 80px; margin-bottom: 16px; opacity: 0.3; }
+
+/* ==================== Tooltip ==================== */
+.tooltip {
+  position: fixed;
+  z-index: 10000;
+  background: rgba(40, 34, 60, 0.88);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 0.88rem;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s, visibility 0.18s, transform 0.18s;
+  pointer-events: none;
+  box-shadow: 0 12px 36px rgba(60, 40, 90, 0.35);
+  min-width: 130px;
+  max-width: 280px;
+  border: 1px solid rgba(255,255,255,0.12);
+  transform: translateY(6px);
+}
+.tooltip.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.tooltip-word { font-weight: 700; font-size: 1rem; margin-bottom: 6px; color: var(--accent-light); font-family: 'Fraunces', serif; }
+.tooltip-phonetic { color: rgba(255,255,255,0.55); font-size: 0.8rem; margin-bottom: 8px; font-style: italic; }
+.tooltip-meaning { color: rgba(255,255,255,0.85); line-height: 1.7; text-align: left; }
+.tooltip-meaning span { display: block; margin-bottom: 3px; }
+
+/* ==================== 模态框 ==================== */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(90, 80, 120, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s, visibility 0.35s;
+}
+.modal-overlay.visible { opacity: 1; visibility: visible; }
+
+.modal {
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(32px) saturate(200%);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  border: 1px solid rgba(255,255,255,0.5);
+  border-radius: 28px;
+  padding: 44px;
+  max-width: 560px;
+  width: 90%;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 30px 80px rgba(80, 60, 120, 0.3), inset 0 1px 0 rgba(255,255,255,0.6);
+  transform: scale(0.88) translateY(20px);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+}
+.modal::-webkit-scrollbar { width: 4px; }
+.modal::-webkit-scrollbar-thumb { background: rgba(180,170,200,0.3); border-radius: 2px; }
+.modal-overlay.visible .modal { transform: scale(1) translateY(0); }
+
+.modal h2 {
+  font-family: 'Fraunces', serif;
+  font-size: 1.7rem;
+  margin-bottom: 24px;
+  text-align: center;
+  color: var(--text);
+  font-weight: 700;
+}
+.modal h3 {
+  font-size: 1.05rem;
+  margin: 22px 0 12px;
+  color: var(--text);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.modal p {
+  color: var(--text-soft);
+  margin-bottom: 12px;
+  line-height: 1.75;
+  font-size: 0.95rem;
+}
+.modal ul {
+  color: var(--text-soft);
+  padding-left: 20px;
+  margin-bottom: 12px;
+  font-size: 0.92rem;
+}
+.modal li { margin-bottom: 8px; line-height: 1.65; }
+.modal-footer {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,0.2);
+}
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+.checkbox-row input { width: 17px; height: 17px; cursor: pointer; accent-color: var(--primary); }
+.modal .btn { margin-left: auto; }
+
+/* 关闭按钮 */
+.close-btn {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: var(--text-soft);
+  cursor: pointer;
+  font-size: 1.5rem;
+  line-height: 1;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.close-btn:hover {
+  background: rgba(255,255,255,0.35);
+  color: var(--text);
+}
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 640px) {
+  header h1 { font-size: 2.1rem; }
+  header { padding: 32px 0 24px; }
+  .glass { padding: 22px 20px; border-radius: 20px; }
+  .history-section { padding: 20px; border-radius: 20px; }
+  .btn-row { flex-direction: column; }
+  .btn { width: 100%; justify-content: center; }
+  .modal { padding: 32px 24px; border-radius: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Shadow Learning</h1>
+    <p>影子学习 &nbsp;·&nbsp; 让英语学习回归本能</p>
+  </header>
+
+  <section class="glass input-section">
+    <h2 class="section-title">📚 导入学习素材</h2>
+    <textarea id="articleInput" placeholder="粘贴你想要学习的英文文章到这里...
+
+例如：
+The quick brown fox jumps over the lazy dog. This sentence is commonly used for practice."></textarea>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="importBtn">导入素材</button>
+      <button class="btn btn-secondary" id="clearBtn">清空内容</button>
+    </div>
+    <div class="file-input-wrapper">
+      <input type="file" id="fileInput" accept=".txt">
+      <label class="file-label" for="fileInput">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 00 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+        </svg>
+        上传 .txt 文件
+      </label>
+    </div>
+  </section>
+
+  <section class="history-section" id="historySection" style="display:none">
+    <h2 class="section-title">📂 往期素材</h2>
+    <div class="history-list" id="historyList"></div>
+  </section>
+
+  <section class="glass controls" id="controls">
+    <h2 class="section-title">🎧 影子跟读设置</h2>
+    <div class="control-row">
+      <span class="control-label">跟读状态</span>
+      <div class="toggle" id="shadowToggle"></div>
+      <span class="toggle-label" id="shadowStatus">已关闭</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">朗读语速</span>
+      <input type="range" id="speedSlider" min="0.5" max="2.0" step="0.1" value="1">
+      <span class="speed-value" id="speedValue">1.0x</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">当前进度</span>
+      <span id="currentSentence">- / -</span>
+      <select id="sentenceSelector" style="background:rgba(255,255,255,0.12);color:var(--text);border:1px solid rgba(180,170,200,0.3);border-radius:8px;padding:4px 10px;font-size:.85rem;display:none;backdrop-filter:blur(12px)">
+        <option value="0">从头开始</option>
+      </select>
+    </div>
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="restartBtn">从选中文句开始</button>
+      <button class="btn btn-secondary" id="pauseBtn">暂停</button>
+    </div>
+  </section>
+
+  <section class="glass article-section" id="articleSection">
+    <h2 class="section-title">📖 学习内容</h2>
+    <div class="article-content" id="articleContent"></div>
+  </section>
+
+  <div class="no-content" id="noContent">
+    <svg class="no-content-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+      <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+    </svg>
+    <p>导入文章后即可开始学习</p>
+  </div>
+</div>
+
+<!-- Welcome Modal -->
+<div class="modal-overlay" id="welcomeModal">
+  <div class="modal" style="position:relative">
+    <button class="close-btn" id="closeModalBtn">×</button>
+    <h2>🌟 欢迎来到 Shadow Learning</h2>
+    <h3>什么是影子跟读？</h3>
+    <p>影子跟读（Shadowing）是一种高效的语言学习技术，最早由语言学家 Alexander Arguelles 推广。</p>
+    <p>核心原则：</p>
+    <ul>
+      <li><strong>像影子一样跟随</strong>：听到什么就复述什么，尽量模仿发音、语调、节奏</li>
+      <li><strong>保持1-2句话的延迟</strong>：不要逐词跟读，而是等说完一小句后再复述</li>
+      <li><strong>先听后说</strong>：专注力放在"输入"上，复述是自然而然的结果</li>
+    </ul>
+    <h3>如何使用本工具</h3>
+    <p>1. <strong>导入素材</strong>：将你想学习的英文文章粘贴到上方文本框，或上传 .txt 文件</p>
+    <p>2. <strong>查词</strong>：鼠标悬停在任意单词上，即可查看音标和中文释义</p>
+    <p>3. <strong>发音</strong>：点击任意单词听标准发音</p>
+    <p>4. <strong>影子跟读</strong>：开启跟读开关，AI会逐句朗读，你可以在延迟1-2秒后进行跟读练习</p>
+    <p>5. <strong>调节语速</strong>：根据自身水平调整朗读速度，建议从0.7-0.8x开始</p>
+    <p style="margin-top:18px;color:rgba(90,80,110,0.65);font-size:.88rem">💡 提示：建议使用 Chrome 浏览器以获得最佳体验</p>
+    <div class="modal-footer">
+      <label class="checkbox-row">
+        <input type="checkbox" id="dontShowAgain">不再显示此提示
+      </label>
+      <button class="btn btn-primary" id="startLearning">开始学习</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 内置词典 - 约1000核心词汇（含音标和释义）
+// ============================================================
+const DICT = {
+  "the":{"p":"ðə","m":["这","那","这个"]},
+  "be":{"p":"biː","m":["是","存在","成为"]},
+  "to":{"p":"tuː","m":["到","向","为了"]},
+  "of":{"p":"əv","m":["的","属于","关于"]},
+  "and":{"p":"ænd","m":["和","与","而且"]},
+  "a":{"p":"ə","m":["一个","一","某"]},
+  "in":{"p":"ɪn","m":["在...里","在...中","进入"]},
+  "that":{"p":"ðæt","m":["那","那个","引导从句"]},
+  "have":{"p":"hæv","m":["有","持有","经历"]},
+  "it":{"p":"ɪt","m":["它","这","那"]},
+  "for":{"p":"fɔːr","m":["为了","因为","对于"]},
+  "not":{"p":"nɒt","m":["不","没有","非"]},
+  "on":{"p":"ɒn","m":["在...上","关于","继续"]},
+  "with":{"p":"wɪð","m":["和","随着","用"]},
+  "he":{"p":"hiː","m":["他","这个人"]},
+  "as":{"p":"æz","m":["像","作为","因为"]},
+  "you":{"p":"juː","m":["你","您","你们"]},
+  "do":{"p":"duː","m":["做","进行","引起"]},
+  "at":{"p":"æt","m":["在","向","因为"]},
+  "this":{"p":"ðɪs","m":["这","这个","此"]},
+  "but":{"p":"bʌt","m":["但是","然而","除了"]},
+  "his":{"p":"hɪz","m":["他的","他的东西"]},
+  "by":{"p":"baɪ","m":["由","通过","靠近"]},
+  "from":{"p":"frɒm","m":["从","来自","由于"]},
+  "they":{"p":"ðeɪ","m":["他们","她们","它们"]},
+  "we":{"p":"wiː","m":["我们","咱们"]},
+  "say":{"p":"seɪ","m":["说","表示","认为"]},
+  "she":{"p":"ʃiː","m":["她","这个女人"]},
+  "or":{"p":"ɔːr","m":["或者","还是","即"]},
+  "an":{"p":"æn","m":["一个","某","每一"]},
+  "will":{"p":"wɪl","m":["将","愿意","要"]},
+  "my":{"p":"maɪ","m":["我的","我所拥有的"]},
+  "one":{"p":"wʌn","m":["一","一个","一个人"]},
+  "all":{"p":"ɔːl","m":["全部","所有","每一个"]},
+  "would":{"p":"wʊd","m":["将","会","愿意"]},
+  "there":{"p":"ðeər","m":["在那里","在那里","某处"]},
+  "their":{"p":"ðeər","m":["他们的","她们的","它们的"]},
+  "what":{"p":"wɒt","m":["什么","多么","...的东西"]},
+  "so":{"p":"səʊ","m":["如此","这么","所以"]},
+  "up":{"p":"ʌp","m":["向上","在...之上","起来"]},
+  "out":{"p":"aʊt","m":["外","出","在外"]},
+  "if":{"p":"ɪf","m":["如果","是否","当"]},
+  "about":{"p":"əˈbaʊt","m":["关于","大约","在附近"]},
+  "who":{"p":"huː","m":["谁","...的人"]},
+  "get":{"p":"ɡet","m":["得到","到达","成为"]},
+  "which":{"p":"wɪtʃ","m":["哪个","...的","无论哪个"]},
+  "go":{"p":"ɡəʊ","m":["去","走","变成"]},
+  "when":{"p":"wen","m":["何时","当...时","...的时候"]},
+  "make":{"p":"meɪk","m":["做","使","制造"]},
+  "can":{"p":"kæn","m":["能","可以","能够"]},
+  "like":{"p":"laɪk","m":["喜欢","像","例如"]},
+  "time":{"p":"taɪm","m":["时间","时候","次"]},
+  "no":{"p":"nəʊ","m":["不","没有","否"]},
+  "just":{"p":"dʒʌst","m":["只是","刚刚","仅仅"]},
+  "know":{"p":"nəʊ","m":["知道","了解","认识"]},
+  "take":{"p":"teɪk","m":["拿","取","采取"]},
+  "people":{"p":"ˈpiːpəl","m":["人们","人","民族"]},
+  "into":{"p":"ˈɪntuː","m":["进入","到...里面","成为"]},
+  "year":{"p":"jɪər","m":["年","岁月","年龄"]},
+  "your":{"p":"jɔːr","m":["你的","你们的"]},
+  "good":{"p":"ɡʊd","m":["好的","良好的","善良的"]},
+  "some":{"p":"sʌm","m":["一些","某","有些"]},
+  "could":{"p":"kʊd","m":["能","可以","可能"]},
+  "them":{"p":"ðem","m":["他们","她们","它们"]},
+  "see":{"p":"siː","m":["看见","理解","查看"]},
+  "other":{"p":"ˈʌðər","m":["其他的","别的","另外的"]},
+  "than":{"p":"ðæn","m":["比","超过","与其"]},
+  "then":{"p":"ðen","m":["然后","那么","当时"]},
+  "now":{"p":"naʊ","m":["现在","此刻","目前"]},
+  "look":{"p":"lʊk","m":["看","看起来","注视"]},
+  "only":{"p":"ˈəʊnli","m":["只有","仅仅","唯一地"]},
+  "come":{"p":"kʌm","m":["来","来到","出现"]},
+  "its":{"p":"ɪts","m":["它的","他的"]},
+  "over":{"p":"ˈəʊvər","m":["在...之上","超过","结束"]},
+  "think":{"p":"θɪŋk","m":["想","思考","认为"]},
+  "also":{"p":"ˈɔːlsəʊ","m":["也","还","而且"]},
+  "back":{"p":"bæk","m":["背","后面","回来"]},
+  "after":{"p":"ˈɑːftər","m":["在...之后","后来","下午"]},
+  "use":{"p":"juːz","m":["使用","用","利用"]},
+  "two":{"p":"tuː","m":["二","两个","第二"]},
+  "how":{"p":"haʊ","m":["如何","怎样","多么"]},
+  "our":{"p":"ˈaʊər","m":["我们的"]},
+  "work":{"p":"wɜːrk","m":["工作","劳动","作品"]},
+  "first":{"p":"fɜːrst","m":["第一","首先","最初的"]},
+  "well":{"p":"wel","m":["好","井","很好地"]},
+  "way":{"p":"weɪ","m":["方式","路","方法"]},
+  "even":{"p":"ˈiːvən","m":["甚至","即使","平等的"]},
+  "new":{"p":"nuː","m":["新的","新鲜的","崭新的"]},
+  "want":{"p":"wɒnt","m":["想要","需要","希望"]},
+  "because":{"p":"bɪˈkɒz","m":["因为","由于","由于..."]},
+  "any":{"p":"ˈeni","m":["任何","一些","任一"]},
+  "these":{"p":"ðiːz","m":["这些","这些人"]},
+  "give":{"p":"ɡɪv","m":["给","给予","赠送"]},
+  "day":{"p":"deɪ","m":["天","日","日子"]},
+  "most":{"p":"məʊst","m":["最多","大多数","最"]},
+  "me":{"p":"miː","m":["我","宾语"]},
+  "him":{"p":"hɪm","m":["他","宾语"]},
+  "us":{"p":"ʌs","m":["我们","美国"]},
+  "is":{"p":"ɪz","m":["是","在","存在"]},
+  "was":{"p":"wɒz","m":["是","在","过去时"]},
+  "are":{"p":"ɑːr","m":["是","在","存在"]},
+  "been":{"p":"bɪn","m":["是","存在"]},
+  "has":{"p":"hæz","m":["有","已经","让"]},
+  "had":{"p":"hæd","m":["有","已经"]},
+  "were":{"p":"wɜːr","m":["是","在"]},
+  "said":{"p":"sed","m":["说","说过","表示"]},
+  "each":{"p":"iːtʃ","m":["每个","各","每一"]},
+  "may":{"p":"meɪ","m":["可能","可以","也许"]},
+  "many":{"p":"ˈmeni","m":["许多","很多","大量的"]},
+  "more":{"p":"mɔːr","m":["更多","更","较多的"]},
+  "being":{"p":"ˈbiːɪŋ","m":["存在"]},
+  "made":{"p":"meɪd","m":["做","使"]},
+  "find":{"p":"faɪnd","m":["找到","发现","觉得"]},
+  "where":{"p":"weər","m":["在哪里","在...地方"]},
+  "through":{"p":"θruː","m":["通过","穿过","经过"]},
+  "should":{"p":"ʃʊd","m":["应该","应当","可能"]},
+  "city":{"p":"ˈsɪti","m":["城市","都市","城"]},
+  "down":{"p":"daʊn","m":["向下","下去","沿着"]},
+  "still":{"p":"stɪl","m":["仍然","静","静止的"]},
+  "though":{"p":"ðəʊ","m":["虽然","即使","不过"]},
+  "between":{"p":"bɪˈtwiːn","m":["在...之间","两者之间"]},
+  "last":{"p":"lɑːst","m":["最后的","上一个","持续"]},
+  "write":{"p":"raɪt","m":["写","写作","书写"]},
+  "both":{"p":"bəʊθ","m":["两个都","双方","都"]},
+  "found":{"p":"faʊnd","m":["发现","创立"]},
+  "much":{"p":"mʌtʃ","m":["很多","非常","大量"]},
+  "before":{"p":"bɪˈfɔːr","m":["在...之前","以前","先前"]},
+  "right":{"p":"raɪt","m":["正确的","右边","权利"]},
+  "world":{"p":"wɜːrld","m":["世界","地球","世间"]},
+  "life":{"p":"laɪf","m":["生活","生命","一生"]},
+  "hand":{"p":"hænd","m":["手","帮助","指针"]},
+  "every":{"p":"ˈevri","m":["每个","每一","所有的"]},
+  "young":{"p":"jʌŋ","m":["年轻的","青年"]},
+  "under":{"p":"ˈʌndər","m":["在...之下","低于","下面"]},
+  "never":{"p":"ˈnevər","m":["从不","绝不","从来没有"]},
+  "always":{"p":"ˈɔːlweɪz","m":["总是","永远","始终"]},
+  "another":{"p":"əˈnʌðər","m":["另一个","再一个","又一"]},
+  "change":{"p":"tʃeɪndʒ","m":["改变","变化","更换"]},
+  "move":{"p":"muːv","m":["移动","行动"]},
+  "must":{"p":"mʌst","m":["必须","应当","一定"]},
+  "big":{"p":"bɪɡ","m":["大的","重要的","大量的"]},
+  "point":{"p":"pɔɪnt","m":["点","分数","指出"]},
+  "help":{"p":"help","m":["帮助","有助于","帮手"]},
+  "study":{"p":"ˈstʌdi","m":["学习","研究","书房"]},
+  "learn":{"p":"lɜːrn","m":["学习","学会","得知"]},
+  "food":{"p":"fuːd","m":["食物","食品","养料"]},
+  "three":{"p":"θriː","m":["三","三个","第三"]},
+  "keep":{"p":"kiːp","m":["保持","保留","继续"]},
+  "class":{"p":"klɑːs","m":["班级","课","阶级"]},
+  "room":{"p":"ruːm","m":["房间","空间","地方"]},
+  "often":{"p":"ˈɔːfən","m":["经常","常常","时常"]},
+  "family":{"p":"ˈfæməli","m":["家庭","家人","家族"]},
+  "high":{"p":"haɪ","m":["高的","高级","高度"]},
+  "school":{"p":"skuːl","m":["学校","学院","学业"]},
+  "player":{"p":"ˈpleɪər","m":["运动员","玩家","播放者"]},
+  "start":{"p":"stɑːrt","m":["开始","启动","起点"]},
+  "story":{"p":"ˈstɔːri","m":["故事","叙述"]},
+  "near":{"p":"nɪər","m":["近的","附近","接近"]},
+  "build":{"p":"bɪld","m":["建造","建设","建立"]},
+  "self":{"p":"self","m":["自己","自我","本身"]},
+  "earth":{"p":"ɜːrθ","m":["地球","土地","泥土"]},
+  "north":{"p":"nɔːrθ","m":["北","北方","北部"]},
+  "south":{"p":"saʊθ","m":["南","南方","南部"]},
+  "house":{"p":"haʊs","m":["房子","房屋","住宅"]},
+  "week":{"p":"wiːk","m":["周","星期"]},
+  "problem":{"p":"ˈprɒbləm","m":["问题","难题","麻烦"]},
+  "member":{"p":"ˈmembər","m":["成员","会员"]},
+  "until":{"p":"ənˈtɪl","m":["直到","直到...时","至...止"]},
+  "night":{"p":"naɪt","m":["夜","晚上","夜间"]},
+  "music":{"p":"ˈmjuːzɪk","m":["音乐","乐谱","乐趣"]},
+  "book":{"p":"bʊk","m":["书","书籍","预订"]},
+  "minute":{"p":"ˈmɪnɪt","m":["分钟","片刻","一会儿"]},
+  "business":{"p":"ˈbɪznəs","m":["商业","生意","商务"]},
+  "issue":{"p":"ˈɪʃuː","m":["问题","议题","发布"]},
+  "side":{"p":"saɪd","m":["边","侧","方面"]},
+  "woman":{"p":"ˈwʊmən","m":["女人","妇女","女性"]},
+  "child":{"p":"tʃaɪld","m":["孩子","儿童","子女"]},
+  "little":{"p":"ˈlɪtəl","m":["小的","少的","一点点"]},
+  "small":{"p":"smɔːl","m":["小的","少的","少量的"]},
+  "number":{"p":"ˈnʌmbər","m":["数字","号码","数量"]},
+  "again":{"p":"əˈɡen","m":["再次","再说","又"]},
+  "around":{"p":"əˈraʊnd","m":["在...周围","大约","环绕"]},
+  "friend":{"p":"frend","m":["朋友","友人"]},
+  "paper":{"p":"ˈpeɪpər","m":["纸","纸张","论文"]},
+  "area":{"p":"ˈeəriə","m":["地区","区域","面积"]},
+  "money":{"p":"ˈmʌni","m":["钱","金钱","货币"]},
+  "fact":{"p":"fækt","m":["事实","实际","行为"]},
+  "plan":{"p":"plæn","m":["计划","规划","打算"]},
+  "open":{"p":"ˈəʊpən","m":["打开","开","开放的"]},
+  "part":{"p":"pɑːrt","m":["部分","角色","参加"]},
+  "left":{"p":"left","m":["左边","离开","左边的"]},
+  "group":{"p":"ɡruːp","m":["组","团体","群"]},
+  "going":{"p":"ˈɡəʊɪŋ","m":["进行"]},
+  "turn":{"p":"tɜːrn","m":["转","转向","转变"]},
+  "show":{"p":"ʃəʊ","m":["显示","表明","展示"]},
+  "government":{"p":"ˈɡʌvərnmənt","m":["政府","政治","政体"]},
+  "company":{"p":"ˈkʌmpəni","m":["公司","企业","陪伴"]},
+  "program":{"p":"ˈprəʊɡræm","m":["程序","节目","计划"]},
+  "question":{"p":"ˈkwestʃən","m":["问题","疑问","询问"]},
+  "home":{"p":"həʊm","m":["家","主页","家庭"]},
+  "notice":{"p":"ˈnəʊtɪs","m":["注意","通知","注意到"]},
+  "head":{"p":"hed","m":["头","头部","领导"]},
+  "place":{"p":"pleɪs","m":["地方","放置","位置"]},
+  "case":{"p":"keɪs","m":["案例","情况","箱子"]},
+  "force":{"p":"fɔːrs","m":["力量","强迫","部队"]},
+  "service":{"p":"ˈsɜːrvɪs","m":["服务","公共服务"]},
+  "experience":{"p":"ɪkˈspɪəriəns","m":["经验","经历","体验"]},
+  "office":{"p":"ˈɔːfɪs","m":["办公室","办事处","职务"]},
+  "person":{"p":"ˈpɜːrsən","m":["人","个人","人格"]},
+  "student":{"p":"ˈstjuːdənt","m":["学生","研究者"]},
+  "interest":{"p":"ˈɪntrəst","m":["兴趣","利息","关注"]},
+  "center":{"p":"ˈsentər","m":["中心","中央","中枢"]},
+  "research":{"p":"rɪˈsɜːrtʃ","m":["研究","调查","探索"]},
+  "information":{"p":"ˌɪnfərˈmeɪʃən","m":["信息","情报","资料"]},
+  "country":{"p":"ˈkʌntri","m":["国家","乡下","乡村"]},
+  "price":{"p":"praɪs","m":["价格","代价","价值"]},
+  "development":{"p":"dɪˈveləpmənt","m":["发展","开发","发育"]},
+  "process":{"p":"ˈprəʊses","m":["过程","进程","处理"]},
+  "law":{"p":"lɔː","m":["法律","法学","规律"]},
+  "policy":{"p":"ˈpɒləsi","m":["政策","方针","策略"]},
+  "market":{"p":"ˈmɑːrkɪt","m":["市场","集市","营销"]},
+  "parent":{"p":"ˈpeərənt","m":["父母","双亲","根源"]},
+  "community":{"p":"kəˈmjuːnəti","m":["社区","团体","界"]},
+  "power":{"p":"ˈpaʊər","m":["力量","电力","功率"]},
+  "quality":{"p":"ˈkwɒləti","m":["质量","品质","性质"]},
+  "level":{"p":"ˈlevəl","m":["水平","级别","等级"]},
+  "moment":{"p":"ˈməʊmənt","m":["时刻","瞬间","片刻"]},
+  "attack":{"p":"əˈtæk","m":["攻击","袭击","进攻"]},
+  "air":{"p":"eər","m":["空气","天空","航空"]},
+  "teacher":{"p":"ˈtiːtʃər","m":["教师","老师","导师"]},
+  "water":{"p":"ˈwɔːtər","m":["水","海水","水域"]},
+  "love":{"p":"lʌv","m":["爱","爱情","喜欢"]},
+  "feeling":{"p":"ˈfiːlɪŋ","m":["感觉","情感","感情"]},
+  "word":{"p":"wɜːrd","m":["词","单词","话语"]},
+  "health":{"p":"helθ","m":["健康","卫生","保健"]},
+  "body":{"p":"ˈbɒdi","m":["身体","物体","主体"]},
+  "picture":{"p":"ˈpɪktʃər","m":["图片","照片","画面"]},
+  "century":{"p":"ˈsentʃəri","m":["世纪","百年","年代"]},
+  "history":{"p":"ˈhɪstəri","m":["历史","来历","过去"]},
+  "future":{"p":"ˈfjuːtʃər","m":["未来","将来","前途"]},
+  "computer":{"p":"kəmˈpjuːtər","m":["计算机","电脑","计算者"]},
+  "death":{"p":"deθ","m":["死","死亡","逝世"]},
+  "drive":{"p":"draɪv","m":["驾驶","驱动","推动"]},
+  "ground":{"p":"ɡraʊnd","m":["地面","土地","基础"]},
+  "range":{"p":"reɪndʒ","m":["范围","山脉","一系列"]},
+  "car":{"p":"kɑːr","m":["汽车","车辆","小汽车"]},
+  "character":{"p":"ˈkærəktər","m":["性格","人物","字符"]},
+  "form":{"p":"fɔːrm","m":["形式","表格","形成"]},
+  "action":{"p":"ˈækʃən","m":["行动","动作","行为"]},
+  "nature":{"p":"ˈneɪtʃər","m":["自然","性质","类型"]},
+  "control":{"p":"kənˈtrəʊl","m":["控制","管理","操控"]},
+  "value":{"p":"ˈvæljuː","m":["价值","值","意义"]},
+  "industry":{"p":"ˈɪndəstri","m":["工业","行业","产业"]},
+  "position":{"p":"pəˈzɪʃən","m":["位置","职位","姿势"]},
+  "theory":{"p":"ˈθɪəri","m":["理论","学说","原理"]},
+  "treatment":{"p":"ˈtriːtmənt","m":["治疗","处理","对待"]},
+  "amount":{"p":"əˈmaʊnt","m":["数量","数额","总量"]},
+  "success":{"p":"səkˈses","m":["成功","成就","胜利"]},
+  "opportunity":{"p":"ˌɒpərˈtjuːnəti","m":["机会","时机","良机"]},
+  "bank":{"p":"bæŋk","m":["银行","河岸","堤"]},
+  "property":{"p":"ˈprɒpərti","m":["财产","属性","所有权"]},
+  "effort":{"p":"ˈefərt","m":["努力","精力","尽力"]},
+  "analysis":{"p":"əˈnæləsɪs","m":["分析","解析"]},
+  "record":{"p":"ˈrekɔːrd","m":["记录","档案","唱片"]},
+  "performance":{"p":"pərˈfɔːrməns","m":["表演","表现","性能"]},
+  "environment":{"p":"ɪnˈvaɪrənmənt","m":["环境","环境保护"]},
+  "project":{"p":"ˈprɒdʒekt","m":["项目","工程","计划"]},
+  "organization":{"p":"ˌɔːrɡənəˈzeɪʃən","m":["组织","机构","团体"]},
+  "decision":{"p":"dɪˈsɪʒən","m":["决定","决策","决心"]},
+  "management":{"p":"ˈmænɪdʒmənt","m":["管理","经营","管理层"]},
+  "science":{"p":"ˈsaɪəns","m":["科学","学科","理科"]},
+  "author":{"p":"ˈɔːθər","m":["作者","作家","创始人"]},
+  "building":{"p":"ˈbɪldɪŋ","m":["建筑","建筑物","建造"]},
+  "material":{"p":"məˈtɪəriəl","m":["材料","物质","素材"]},
+  "pressure":{"p":"ˈpreʃər","m":["压力","压迫","压强"]},
+  "attention":{"p":"əˈtenʃən","m":["注意","注意力","关注"]},
+  "director":{"p":"dɪˈrektər","m":["导演","主任","主管"]},
+  "media":{"p":"ˈmiːdiə","m":["媒体","媒介","手段"]},
+  "effect":{"p":"ɪˈfekt","m":["效果","影响","作用"]},
+  "standard":{"p":"ˈstændərd","m":["标准","水平","旗帜"]},
+  "investment":{"p":"ɪnˈvestmənt","m":["投资","投入"]},
+  "phone":{"p":"fəʊn","m":["电话","手机","打电话"]},
+  "data":{"p":"ˈdeɪtə","m":["数据","资料","日期"]},
+  "model":{"p":"ˈmɒdəl","m":["模型","模特","模式"]},
+  "difference":{"p":"ˈdɪfərəns","m":["差异","差别","分歧"]},
+  "period":{"p":"ˈpɪəriəd","m":["时期","期间","句号"]},
+  "activity":{"p":"ækˈtɪvəti","m":["活动","行动","活跃"]},
+  "benefit":{"p":"ˈbenɪfɪt","m":["益处","好处","利益"]},
+  "growth":{"p":"ɡrəʊθ","m":["增长","生长","发展"]},
+  "resource":{"p":"ˈriːsɔːrs","m":["资源","财力","办法"]},
+  "structure":{"p":"ˈstrʌktʃər","m":["结构","构造","建造"]},
+  "college":{"p":"ˈkɒlɪdʒ","m":["学院","大学","团体"]},
+  "knowledge":{"p":"ˈnɒlɪdʒ","m":["知识","学问","知道"]},
+  "product":{"p":"ˈprɒdʌkt","m":["产品","产物","产量"]},
+  "design":{"p":"dɪˈzaɪn","m":["设计","图案","计划"]},
+  "strategy":{"p":"ˈstrætədʒi","m":["策略","战略","计谋"]},
+  "capital":{"p":"ˈkæpɪtəl","m":["首都","资本","大写字母"]},
+  "meeting":{"p":"ˈmiːtɪŋ","m":["会议","会面","聚会"]},
+  "current":{"p":"ˈkʌrənt","m":["当前的","现在的","流"]},
+  "technology":{"p":"tekˈnɒlədʒi","m":["技术","科技","工艺"]},
+  "message":{"p":"ˈmesɪdʒ","m":["消息","信息","启示"]},
+  "artist":{"p":"ˈɑːrtɪst","m":["艺术家","美术家","艺人"]},
+  "goal":{"p":"ɡəʊl","m":["目标","球门","进球"]},
+  "voice":{"p":"vɔɪs","m":["声音","嗓音","意见"]},
+  "consumer":{"p":"kənˈsjuːmər","m":["消费者","用户","消耗者"]},
+  "detail":{"p":"ˈdiːteɪl","m":["细节","详情","详细"]},
+  "purpose":{"p":"ˈpɜːrpəs","m":["目的","意图","用途"]},
+  "station":{"p":"ˈsteɪʃən","m":["车站","站","电视台"]},
+  "film":{"p":"fɪlm","m":["电影","胶片","拍摄"]},
+  "scene":{"p":"siːn","m":["场景","景色","现场"]},
+  "season":{"p":"ˈsiːzən","m":["季节","季度","时期"]},
+  "chance":{"p":"tʃɑːns","m":["机会","可能性","偶然"]},
+  "sense":{"p":"sens","m":["感觉","理智","意义"]},
+  "line":{"p":"laɪn","m":["线","行","路线"]},
+  "fear":{"p":"fɪər","m":["恐惧","害怕","担心"]},
+  "stage":{"p":"steɪdʒ","m":["阶段","舞台","场所"]},
+  "leader":{"p":"ˈliːdər","m":["领袖","领导者","首领"]},
+  "cost":{"p":"kɒst","m":["成本","费用","代价"]},
+  "loss":{"p":"lɒs","m":["损失","失去","失败"]},
+  "language":{"p":"ˈlæŋɡwɪdʒ","m":["语言","言语","语言文字"]},
+  "choice":{"p":"tʃɔɪs","m":["选择","抉择","机会"]},
+  "trade":{"p":"treɪd","m":["贸易","交易","行业"]},
+  "image":{"p":"ˈɪmɪdʒ","m":["图像","形象","影像"]},
+  "machine":{"p":"məˈʃiːn","m":["机器","机械","机构"]},
+  "memory":{"p":"ˈmeməri","m":["记忆","回忆","存储"]},
+  "practice":{"p":"ˈpræktɪs","m":["实践","练习","惯例"]},
+  "result":{"p":"rɪˈzʌlt","m":["结果","成绩","效果"]},
+  "professor":{"p":"prəˈfesər","m":["教授","专家","研究者"]},
+  "claim":{"p":"kleɪm","m":["声称","要求","主张"]},
+  "news":{"p":"njuːz","m":["新闻","消息","音讯"]},
+  "deal":{"p":"diːl","m":["交易","处理","协议"]},
+  "audience":{"p":"ˈɔːdiəns","m":["观众","听众","读者"]},
+  "owner":{"p":"ˈəʊnər","m":["所有者","业主","老板"]},
+  "oil":{"p":"ɔɪl","m":["油","石油","油类"]},
+  "situation":{"p":"ˌsɪtʃuˈeɪʃən","m":["情况","形势","处境"]},
+  "board":{"p":"bɔːrd","m":["板","董事会","木板"]},
+  "impact":{"p":"ˈɪmpækt","m":["影响","冲击","作用"]},
+  "ability":{"p":"əˈbɪləti","m":["能力","才能","资格"]},
+  "population":{"p":"ˌpɒpjuˈleɪʃən","m":["人口","全体居民","种群"]},
+  "energy":{"p":"ˈenərdʒi","m":["能量","精力","活力"]},
+  "generation":{"p":"ˌdʒenəˈreɪʃən","m":["代","一代","产生"]},
+  "economy":{"p":"ɪˈkɒnəmi","m":["经济","节约","理财"]},
+  "culture":{"p":"ˈkʌltʃər","m":["文化","修养","栽培"]},
+  "section":{"p":"ˈsekʃən","m":["部分","章节","区域"]},
+  "pattern":{"p":"ˈpætərn","m":["模式","图案","规律"]},
+  "response":{"p":"rɪˈspɒns","m":["响应","回答","反应"]},
+  "pain":{"p":"peɪn","m":["疼痛","痛苦","努力"]},
+  "sport":{"p":"spɔːrt","m":["运动","体育","游戏"]},
+  "church":{"p":"tʃɜːrtʃ","m":["教堂","教会"]},
+  "style":{"p":"staɪl","m":["风格","方式","样式"]},
+  "degree":{"p":"dɪˈɡriː","m":["程度","度数","学位"]},
+  "army":{"p":"ˈɑːrmi","m":["军队","陆军","武装力量"]},
+  "heart":{"p":"hɑːrt","m":["心","心脏","中心"]},
+  "site":{"p":"saɪt","m":["地点","网站","场所"]},
+  "worker":{"p":"ˈwɜːrkər","m":["工人","工作者","劳动者"]},
+  "direction":{"p":"dɪˈrekʃən","m":["方向","指导","用法说明"]},
+  "version":{"p":"ˈvɜːrʒən","m":["版本","译本","说法"]},
+  "sound":{"p":"saʊnd","m":["声音","声响","听起来"]},
+  "perfect":{"p":"ˈpɜːrfɪkt","m":["完美的","完满的","完全地"]},
+  "beautiful":{"p":"ˈbjuːtɪfəl","m":["美丽的","漂亮的","美好的"]},
+  "happy":{"p":"ˈhæpi","m":["幸福的","快乐的","高兴的"]},
+  "strong":{"p":"strɔːŋ","m":["强壮的","坚强的","牢固的"]},
+  "important":{"p":"ɪmˈpɔːrtənt","m":["重要的","重大的","有影响的"]},
+  "long":{"p":"lɔːŋ","m":["长的","长期的","长度"]},
+  "great":{"p":"ɡreɪt","m":["伟大的","大的","重要的"]},
+  "same":{"p":"seɪm","m":["相同的","同样的","一样的"]},
+  "best":{"p":"best","m":["最好的","最佳","最好"]},
+  "better":{"p":"ˈbetər","m":["更好的","较好","更好"]},
+  "real":{"p":"rɪəl","m":["真实的","实际的"]},
+  "able":{"p":"ˈeɪbəl","m":["能够的","有能力的","能干的"]},
+  "human":{"p":"ˈhjuːmən","m":["人类的","人","人道的"]},
+  "public":{"p":"ˈpʌblɪk","m":["公共的","公众","公开的"]},
+  "bad":{"p":"bæd","m":["坏的","不好的","严重的"]},
+  "early":{"p":"ˈɜːrli","m":["早的","早期","提前"]},
+  "possible":{"p":"ˈpɒsɪbəl","m":["可能的","也许","可能"]},
+  "whole":{"p":"həʊl","m":["全部的","完整的","整个的"]},
+  "enough":{"p":"ɪˈnʌf","m":["足够的","充足的","相当"]},
+  "certain":{"p":"ˈsɜːrtən","m":["确定的","肯定的","某"]},
+  "personal":{"p":"ˈpɜːrsənəl","m":["个人的","私人的","亲自的"]},
+  "difficult":{"p":"ˈdɪfɪkəlt","m":["困难的","难的","艰难的"]},
+  "free":{"p":"friː","m":["自由的","免费的"]},
+  "dark":{"p":"dɑːrk","m":["黑暗的","深色的","暗"]},
+  "ready":{"p":"ˈredi","m":["准备好的","愿意的","现成的"]},
+  "special":{"p":"ˈspeʃəl","m":["特别的","特殊的","专门的"]},
+  "easy":{"p":"ˈiːzi","m":["容易的","简单的","舒适的"]},
+  "hard":{"p":"hɑːrd","m":["硬的","困难的","艰难的"]},
+  "cold":{"p":"kəʊld","m":["冷的","冷淡的","寒冷"]},
+  "hot":{"p":"hɒt","m":["热的","辣的","热情的"]},
+  "warm":{"p":"wɔːrm","m":["温暖的","热情的","加热"]},
+  "clear":{"p":"klɪər","m":["清楚的","透明的","清晰的"]},
+  "full":{"p":"fʊl","m":["满的","完整的","全面的"]},
+  "low":{"p":"ləʊ","m":["低的","矮的","在下面"]},
+  "fast":{"p":"fɑːst","m":["快的","迅速的","快速地"]},
+  "slow":{"p":"sləʊ","m":["慢的","缓慢的","慢"]},
+  "rich":{"p":"rɪtʃ","m":["富有的","丰富的","肥沃的"]},
+  "poor":{"p":"pʊər","m":["贫穷的","可怜的","贫乏的"]},
+  "nice":{"p":"naɪs","m":["美好的","友好的","不错的"]},
+  "true":{"p":"truː","m":["真实的","真的","正确的"]},
+  "wonderful":{"p":"ˈwʌndərfəl","m":["精彩的","极好的","奇妙的"]},
+  "amazing":{"p":"əˈmeɪzɪŋ","m":["令人惊异的","了不起的","惊人的"]},
+  "necessary":{"p":"ˈnesəseri","m":["必要的","必需的","必然的"]},
+  "common":{"p":"ˈkɒmən","m":["常见的","普通的","共同的"]},
+  "simple":{"p":"ˈsɪmpəl","m":["简单的","单纯的","简朴的"]},
+  "basic":{"p":"ˈbeɪsɪk","m":["基本的","基础的","初步的"]},
+  "final":{"p":"ˈfaɪnəl","m":["最终的","最后的","决定性的"]},
+  "main":{"p":"meɪn","m":["主要的","最重要的","主修"]},
+  "present":{"p":"ˈprezənt","m":["现在的","出席的","礼物"]},
+  "past":{"p":"pɑːst","m":["过去的","过","通过"]},
+  "short":{"p":"ʃɔːrt","m":["短的","短期的","短缺的"]},
+  "natural":{"p":"ˈnætʃərəl","m":["自然的","天然的","自然"]},
+  "social":{"p":"ˈsəʊʃəl","m":["社会的","社交的","群居的"]},
+  "political":{"p":"pəˈlɪtɪkəl","m":["政治的","政党的"]},
+  "national":{"p":"ˈnæʃənəl","m":["国家的","民族的","国立的"]},
+  "international":{"p":"ˌɪntəˈnæʃənəl","m":["国际的","世界的"]},
+  "private":{"p":"ˈpraɪvət","m":["私人的","私有的","秘密的"]},
+  "local":{"p":"ˈləʊkəl","m":["当地的","局部的","地方"]},
+  "foreign":{"p":"ˈfɒrən","m":["外国的","外交的","对外"]},
+  "available":{"p":"əˈveɪləbəl","m":["可用的","可获得的","有空的"]},
+  "different":{"p":"ˈdɪfərənt","m":["不同的","差异的","各种"]},
+  "similar":{"p":"ˈsɪmɪlər","m":["相似的","类似的","相似"]},
+  "successful":{"p":"səkˈsesfəl","m":["成功的","胜利的","圆满的"]},
+  "impossible":{"p":"ɪmˈpɒsɪbəl","m":["不可能的","不可能"]},
+  "popular":{"p":"ˈpɒpjʊlər","m":["流行的","受欢迎的","大众的"]},
+  "traditional":{"p":"trəˈdɪʃənəl","m":["传统的","惯例的"]},
+  "modern":{"p":"ˈmɒdən","m":["现代的","现代化的","现代"]},
+  "sad":{"p":"sæd","m":["悲伤的","难过的","悲哀的"]},
+  "angry":{"p":"ˈæŋɡri","m":["生气的","愤怒的"]},
+  "afraid":{"p":"əˈfreɪd","m":["害怕的","担心的","恐惧的"]},
+  "excited":{"p":"ɪkˈsaɪtɪd","m":["兴奋的","激动的","刺激的"]},
+  "worried":{"p":"ˈwʌrɪd","m":["担心的","烦恼的","忧虑的"]},
+  "tired":{"p":"ˈtaɪərd","m":["疲劳的","累的","厌倦的"]},
+  "hungry":{"p":"ˈhʌŋɡri","m":["饥饿的","挨饿的","渴望的"]},
+  "healthy":{"p":"ˈhelθi","m":["健康的","有益健康的"]},
+  "weak":{"p":"wiːk","m":["虚弱的","弱的","无力的"]},
+  "old":{"p":"əʊld","m":["老的","旧的","...岁的"]},
+  "pretty":{"p":"ˈprɪti","m":["漂亮的","可爱的","相当"]},
+  "tall":{"p":"tɔːl","m":["高的","身材高的","高大的"]},
+  "light":{"p":"laɪt","m":["轻的","光亮的","灯"]},
+  "clean":{"p":"kliːn","m":["干净的","清洁的"]},
+  "dirty":{"p":"ˈdɜːrti","m":["脏的","肮脏的","下流的"]},
+  "loud":{"p":"laʊd","m":["大声的","响亮的","喧闹"]},
+  "quiet":{"p":"ˈkwaɪət","m":["安静的","静的","文静"]},
+  "soft":{"p":"sɒft","m":["柔软的","轻柔的"]},
+  "bright":{"p":"braɪt","m":["明亮的","聪明的"]},
+  "wide":{"p":"waɪd","m":["宽的","广泛的","宽广"]},
+  "deep":{"p":"diːp","m":["深的","深刻的","深奥"]},
+  "empty":{"p":"ˈempti","m":["空的","空洞的","空腹"]},
+  "ancient":{"p":"ˈeɪnʃənt","m":["古代的","古老的","远古"]},
+  "recent":{"p":"ˈriːsənt","m":["最近的","近期的","新近"]},
+  "late":{"p":"leɪt","m":["晚的","迟的","晚"]},
+  "quite":{"p":"kwaɪt","m":["相当","十分","的确"]},
+  "very":{"p":"ˈveri","m":["非常","很","极其"]},
+  "really":{"p":"ˈrɪəli","m":["真的","确实","实际上"]},
+  "almost":{"p":"ˈɔːlmoʊst","m":["几乎","差不多","将近"]},
+  "already":{"p":"ɔːlˈredi","m":["已经","早已","业已"]},
+  "yet":{"p":"jet","m":["还","仍然","已经"]},
+  "sometimes":{"p":"ˈsʌmtaɪmz","m":["有时","偶尔","有时候"]},
+  "usually":{"p":"ˈjuːʒuəli","m":["通常","平常","惯常"]},
+  "probably":{"p":"ˈprɒbəbli","m":["大概","或许","可能"]},
+  "maybe":{"p":"ˈmeɪbi","m":["也许","大概","可能"]},
+  "certainly":{"p":"ˈsɜːrtənli","m":["当然","确定地","必定"]},
+  "definitely":{"p":"ˈdefɪnətli","m":["肯定","确定地","明确地"]},
+  "exactly":{"p":"ɪɡˈzæktli","m":["恰好","正是","精确地"]},
+  "simply":{"p":"ˈsɪmpli","m":["简单地","只不过","简直"]},
+  "especially":{"p":"ɪˈspeʃəli","m":["特别","尤其","格外"]},
+  "generally":{"p":"ˈdʒenərəli","m":["通常","一般","普遍地"]},
+  "finally":{"p":"ˈfaɪnəli","m":["最后","终于","最终"]},
+  "eventually":{"p":"ɪˈventʃuəli","m":["最后","终于","结果"]},
+  "suddenly":{"p":"ˈsʌdənli","m":["突然地","忽然","猛然"]},
+  "immediately":{"p":"ɪˈmiːdiətli","m":["立即","马上","即刻"]},
+  "however":{"p":"haʊˈevər","m":["然而","可是","不过"]},
+  "therefore":{"p":"ˈðeərfɔːr","m":["因此","所以","于是"]},
+  "because":{"p":"bɪˈkɒz","m":["因为","由于","所以"]},
+  "since":{"p":"sɪns","m":["自从","因为","既然"]},
+  "unless":{"p":"ənˈles","m":["除非","如果不"]},
+  "whether":{"p":"ˈweðər","m":["是否","不管","无论"]},
+  "whatever":{"p":"wɒtˈevər","m":["无论什么","什么都"]},
+  "today":{"p":"təˈdeɪ","m":["今天","今日","当今"]},
+  "tomorrow":{"p":"təˈmɒrəʊ","m":["明天","明日","未来"]},
+  "yesterday":{"p":"ˈjestərdeɪ","m":["昨天","昨日"]},
+  "tonight":{"p":"təˈnaɪt","m":["今晚","今夜"]},
+  "soon":{"p":"suːn","m":["不久","很快","即刻"]},
+  "later":{"p":"ˈleɪtər","m":["后来","以后","较晚"]},
+  "slowly":{"p":"ˈsləʊli","m":["慢慢地","缓慢地","徐徐"]},
+  "quickly":{"p":"ˈkwɪkli","m":["快速地","迅速地","快"]},
+  "together":{"p":"təˈɡeðər","m":["一起","共同","同时"]},
+  "away":{"p":"əˈweɪ","m":["离开","远处","在别处"]},
+  "outside":{"p":"aʊtˈsaɪd","m":["在外面","外部","外表"]},
+  "inside":{"p":"ɪnˈsaɪd","m":["在里面","内部"]},
+  "here":{"p":"hɪər","m":["这里","在这里","这点"]},
+  "there":{"p":"ðeər","m":["在那里","那里","某处"]},
+  "above":{"p":"əˈbʌv","m":["在...之上","超过","高于"]},
+  "below":{"p":"bɪˈloʊ","m":["在...下面","低于","以下"]},
+  "within":{"p":"wɪˈðɪn","m":["在...之内","不超过"]},
+  "without":{"p":"wɪˈðaʊt","m":["没有","在...之外","无"]},
+  "against":{"p":"əˈɡenst","m":["反对","靠着","违反"]},
+  "toward":{"p":"tɔːrd","m":["向","朝着","对于"]},
+  "during":{"p":"ˈdʊərɪŋ","m":["在...期间","在...时候"]},
+  "including":{"p":"ɪnˈkluːdɪŋ","m":["包括","包含","计入"]},
+  "reason":{"p":"ˈriːzən","m":["原因","理由","推理"]},
+  "idea":{"p":"aɪˈdɪə","m":["主意","想法","观念"]},
+  "hope":{"p":"hoʊp","m":["希望","期望"]},
+  "need":{"p":"niːd","m":["需要","需求","必须"]},
+  "dream":{"p":"driːm","m":["梦想","梦","愿望"]},
+  "task":{"p":"tɑːsk","m":["任务","工作","作业"]},
+  "job":{"p":"dʒɒb","m":["工作","职业","岗位"]},
+  "attitude":{"p":"ˈætɪtjuːd","m":["态度","看法","姿态"]},
+  "opinion":{"p":"əˈpɪnjən","m":["意见","看法","主张"]},
+  "view":{"p":"vjuː","m":["观点","看法","视图"]},
+  "thought":{"p":"θɔːt","m":["思考","想法","思想"]},
+  "emotion":{"p":"ɪˈmoʊʃən","m":["情感","情绪","激动"]},
+  "education":{"p":"ˌedʒuˈkeɪʃən","m":["教育","培养","训练"]},
+  "progress":{"p":"ˈprɒɡres","m":["进步","进展","前进"]},
+  "improvement":{"p":"ɪmˈpruːvmənt","m":["改进","改善","进步"]},
+  "failure":{"p":"ˈfeɪljər","m":["失败","故障","失败者"]},
+  "achievement":{"p":"əˈtʃiːvmənt","m":["成就","成绩","达到"]},
+  "difficulty":{"p":"ˈdɪfɪkəlti","m":["困难","难度","难点"]},
+  "trouble":{"p":"ˈtrʌbəl","m":["麻烦","故障","烦恼"]},
+  "matter":{"p":"ˈmætər","m":["事情","物质","问题"]},
+  "event":{"p":"ɪˈvent","m":["事件","大事","活动"]},
+  "condition":{"p":"kənˈdɪʃən","m":["条件","状况","状态"]},
+  "background":{"p":"ˈbækɡraʊnd","m":["背景","后台","经历"]},
+  "foundation":{"p":"faʊnˈdeɪʃən","m":["基础","地基","基金会"]},
+  "source":{"p":"sɔːrs","m":["来源","根源","水源"]},
+  "factor":{"p":"ˈfæktər","m":["因素","要素","系数"]},
+  "element":{"p":"ˈelɪmənt","m":["元素","要素","成分"]},
+  "aspect":{"p":"ˈæspekt","m":["方面","外观","角度"]},
+  "approach":{"p":"əˈproʊtʃ","m":["方法","接近","途径"]},
+  "method":{"p":"ˈmeθəd","m":["方法","办法","方法论"]},
+  "manner":{"p":"ˈmænər","m":["方式","态度","举止"]},
+  "technique":{"p":"tekˈniːk","m":["技术","技巧","工艺"]},
+  "skill":{"p":"skɪl","m":["技能","技巧","技术"]},
+  "talent":{"p":"ˈtælənt","m":["才能","天赋","人才"]},
+  "genius":{"p":"ˈdʒiːniəs","m":["天才","天赋"]},
+  "wisdom":{"p":"ˈwɪzdəm","m":["智慧","明智","学问"]},
+  "intelligence":{"p":"ɪnˈtelɪdʒəns","m":["智力","智能","情报"]},
+  "average":{"p":"ˈævərɪdʒ","m":["平均","平均水平","普通的"]},
+  "typical":{"p":"ˈtɪpɪkəl","m":["典型的","代表性的"]},
+  "usual":{"p":"ˈjuːʒuəl","m":["通常的","惯常的","惯例"]},
+  "normal":{"p":"ˈnɔːrməl","m":["正常的","规范的"]},
+  "familiar":{"p":"fəˈmɪliər","m":["熟悉的","常见的","亲近的"]},
+  "famous":{"p":"ˈfeɪməs","m":["著名的","出名的","有名的"]},
+  "fundamental":{"p":"ˌfʌndəˈmentəl","m":["基础的","基本的","根本的"]},
+  "primary":{"p":"ˈpraɪmeri","m":["主要的","初级的","首要的"]},
+  "principal":{"p":"ˈprɪnsəpəl","m":["主要的","首要的","校长"]},
+  "major":{"p":"ˈmeɪdʒər","m":["主要的","重要的","主修"]},
+  "key":{"p":"kiː","m":["关键的","钥匙","键"]},
+  "crucial":{"p":"ˈkruːʃəl","m":["关键的","至关重要的"]},
+  "vital":{"p":"ˈvaɪtəl","m":["至关重要的","生命的"]},
+  "essential":{"p":"ɪˈsenʃəl","m":["必要的","本质的","基本的"]},
+  "significant":{"p":"sɪɡˈnɪfɪkənt","m":["重要的","有意义的","显著的"]},
+  "outstanding":{"p":"aʊtˈstændɪŋ","m":["杰出的","突出的"]},
+  "minor":{"p":"ˈmaɪnər","m":["次要的","较小的","未成年人"]},
+  "secondary":{"p":"ˈsekənderi","m":["次要的","中级的","第二的"]},
+  "additional":{"p":"əˈdɪʃənəl","m":["另外的","附加的","额外的"]},
+  "extra":{"p":"ˈekstrə","m":["额外的","另外的","特别地"]},
+  "few":{"p":"fjuː","m":["几个","少数","不多"]},
+  "none":{"p":"nʌn","m":["没有人","没有任何东西","一个都不"]},
+  "ever":{"p":"ˈevər","m":["曾经","永远","究竟"]},
+  "constantly":{"p":"ˈkɒnstəntli","m":["不断地","经常地","持续地"]},
+  "briefly":{"p":"ˈbriːfli","m":["简短地","简要地","暂时"]},
+  "presently":{"p":"ˈprezəntli","m":["目前","马上","一会儿"]},
+  "alone":{"p":"əˈloʊn","m":["单独地","独自","孤独"]},
+  "apart":{"p":"əˈpɑːrt","m":["分开地","相隔","分离"]},
+  "aside":{"p":"əˈsaɪd","m":["在旁边","到一边","此外"]},
+  "far":{"p":"fɑːr","m":["远","很远","遥远"]},
+  "close":{"p":"kləʊs","m":["近的","靠近","关闭"]},
+  "somehow":{"p":"ˈsʌmhaʊ","m":["以某种方式","不知怎么地"]},
+  "anyhow":{"p":"ˈeniweɪ","m":["总之","无论如何","反正"]},
+  "somewhat":{"p":"ˈsʌmwɒt","m":["稍微","有些","几分"]},
+  "whenever":{"p":"wenˈevər","m":["无论何时","每当","随时"]},
+  "wherever":{"p":"weərˈevər","m":["无论在哪里","各处"]},
+  "either":{"p":"ˈaɪðər","m":["任一的","或者","两者之一"]},
+  "neither":{"p":"ˈnaɪðər","m":["两者都不"]},
+  "too":{"p":"tuː","m":["也","太","过分"]},
+  "moreover":{"p":"mɔːrˈəʊvər","m":["而且","此外","再者"]},
+  "furthermore":{"p":"ˌfɜːrðərˈmɔːr","m":["此外","而且","再者"]},
+  "otherwise":{"p":"ˈʌðərwaɪz","m":["否则","另外","不同地"]},
+  "nevertheless":{"p":"ˌnevərðəˈles","m":["然而","不过","仍然"]},
+  "regardless":{"p":"rɪˈɡɑːrdləs","m":["不管","不顾","无论如何"]},
+  "consequently":{"p":"ˈkɒnsɪkwəntli","m":["因此","所以","结果是"]},
+  "thus":{"p":"ðʌs","m":["因此","这样","于是"]},
+  "hence":{"p":"hens","m":["因此","所以","今后"]},
+  "due":{"p":"duː","m":["由于","应归于"]},
+  "provided":{"p":"prəˈvaɪdɪd","m":["如果","在...条件下"]},
+  "supposing":{"p":"səˈpoʊzɪŋ","m":["假设","假定","如果"]},
+  "else":{"p":"els","m":["否则","别的","此外的"]},
+  "such":{"p":"sʌtʃ","m":["这样的","这种","如此"]},
+  "quick":{"p":"kwɪk","m":["快的","迅速的","敏捷的"]},
+  "shallow":{"p":"ˈʃæloʊ","m":["浅的","浅薄的","肤浅的"]},
+  "ugly":{"p":"ˈʌɡli","m":["丑陋的","难看的","丑陋"]},
+  "handsome":{"p":"ˈhænsəm","m":["英俊的","帅气的","漂亮的"]},
+  "sick":{"p":"sɪk","m":["有病的","恶心的","厌恶的"]},
+  "calm":{"p":"kɑːm","m":["冷静的","平静的","镇定的"]},
+  "nervous":{"p":"ˈnɜːrvəs","m":["紧张的","不安的","神经质的"]},
+  "rest":{"p":"rest","m":["休息","其余","休息"]},
+  "sleep":{"p":"sliːp","m":["睡觉","睡眠","休眠"]},
+  "wake":{"p":"weɪk","m":["醒来","唤醒","醒来"]},
+  "live":{"p":"lɪv","m":["活着","居住","生活"]},
+  "die":{"p":"daɪ","m":["死","死亡","消亡"]},
+  "born":{"p":"bɔːrn","m":["出生","诞生","天生的"]},
+  "grow":{"p":"ɡrəʊ","m":["成长","生长","增长"]},
+  "eat":{"p":"iːt","m":["吃","吃饭","吃东西"]},
+  "drink":{"p":"drɪŋk","m":["喝","饮料","饮酒"]},
+  "walk":{"p":"wɔːk","m":["走","步行","散步"]},
+  "run":{"p":"rʌn","m":["跑","奔跑","跑步"]},
+  "stand":{"p":"stænd","m":["站","站立","立场"]},
+  "sit":{"p":"sɪt","m":["坐","坐下","坐落"]},
+  "lie":{"p":"laɪ","m":["躺","撒谎","平躺"]},
+  "read":{"p":"riːd","m":["读","阅读","朗读"]},
+  "write":{"p":"raɪt","m":["写","写作","书写"]},
+  "speak":{"p":"spiːk","m":["说","说话","发言"]},
+  "listen":{"p":"ˈlɪsən","m":["听","倾听","听从"]},
+  "hear":{"p":"hɪər","m":["听","听见","听到"]},
+  "see":{"p":"siː","m":["看","看见","理解"]},
+  "watch":{"p":"wɒtʃ","m":["看","观看","监视"]},
+  "look":{"p":"lʊk","m":["看","看起来","注视"]},
+  "find":{"p":"faɪnd","m":["找到","发现","觉得"]},
+  "search":{"p":"sɜːrtʃ","m":["搜索","搜索","查找"]},
+  "think":{"p":"θɪŋk","m":["想","思考","认为"]},
+  "know":{"p":"noʊ","m":["知道","了解","认识"]},
+  "understand":{"p":"ˌʌndərˈstænd","m":["理解","懂得","明白"]},
+  "learn":{"p":"lɜːrn","m":["学习","学会","得知"]},
+  "study":{"p":"ˈstʌdi","m":["学习","研究","书房"]},
+  "teach":{"p":"tiːtʃ","m":["教","教授","教导"]},
+  "tell":{"p":"tel","m":["告诉","讲述","辨别"]},
+  "ask":{"p":"ɑːsk","m":["问","询问","要求"]},
+  "answer":{"p":"ˈænsər","m":["回答","答案","回应"]},
+  "give":{"p":"ɡɪv","m":["给","给予","赠送"]},
+  "take":{"p":"teɪk","m":["拿","取","采取"]},
+  "bring":{"p":"brɪŋ","m":["带来","拿来","引起"]},
+  "carry":{"p":"ˈkæri","m":["携带","搬运","携带"]},
+  "hold":{"p":"həʊld","m":["持有","握住","召开"]},
+  "let":{"p":"let","m":["让","允许","出租"]},
+  "put":{"p":"pʊt","m":["放","放置","提出"]},
+  "throw":{"p":"θrəʊ","m":["扔","抛","投射"]},
+  "catch":{"p":"kætʃ","m":["抓住","赶上","捕获"]},
+  "hit":{"p":"hɪt","m":["打","击中","碰撞"]},
+  "cut":{"p":"kʌt","m":["切","削减","切割"]},
+  "break":{"p":"breɪk","m":["打破","破坏","违犯"]},
+  "build":{"p":"bɪld","m":["建造","建设","建立"]},
+  "buy":{"p":"baɪ","m":["买","购买","收购"]},
+  "sell":{"p":"sel","m":["卖","销售","出卖"]},
+  "pay":{"p":"peɪ","m":["付","支付","付款"]},
+  "spend":{"p":"spend","m":["花费","度过","消耗"]},
+  "cost":{"p":"kɒst","m":["花费","成本","代价"]},
+  "save":{"p":"seɪv","m":["节省","储蓄","救助"]},
+  "waste":{"p":"weɪst","m":["浪费","废物","糟蹋"]},
+  "play":{"p":"pleɪ","m":["玩","演奏","扮演"]},
+  "win":{"p":"wɪn","m":["赢","获胜","赢得"]},
+  "lose":{"p":"luːz","m":["失去","丢失","失败"]},
+  "fight":{"p":"faɪt","m":["打架","战斗","斗争"]},
+  "beat":{"p":"biːt","m":["打败","敲打","心跳"]},
+  "wish":{"p":"wɪʃ","m":["希望","愿望","想要"]},
+  "want":{"p":"wɒnt","m":["想要","需要","希望"]},
+  "love":{"p":"lʌv","m":["爱","爱情","喜欢"]},
+  "hate":{"p":"heɪt","m":["恨","讨厌","怨恨"]},
+  "start":{"p":"stɑːrt","m":["开始","启动","起点"]},
+  "stop":{"p":"stɒp","m":["停止","车站","阻止"]},
+  "continue":{"p":"kənˈtɪnjuː","m":["继续","连续","延续"]},
+  "end":{"p":"end","m":["结束","终点","终结"]},
+  "finish":{"p":"ˈfɪnɪʃ","m":["完成","结束","结局"]},
+  "try":{"p":"traɪ","m":["尝试","试图","努力"]},
+  "decide":{"p":"dɪˈsaɪd","m":["决定","判断","决心"]},
+  "choose":{"p":"tʃuːz","m":["选择","挑选","决定"]},
+  "promise":{"p":"ˈprɒmɪs","m":["承诺","许诺","保证"]},
+  "agree":{"p":"əˈɡriː","m":["同意","赞成","一致"]},
+  "refuse":{"p":"rɪˈfjuːz","m":["拒绝","抗拒","拒绝"]},
+  "help":{"p":"help","m":["帮助","有助于","帮助"]},
+  "share":{"p":"ʃeər","m":["分享","分担","份额"]},
+  "join":{"p":"dʒɔɪn","m":["加入","参加","连接"]},
+  "leave":{"p":"liːv","m":["离开","留下","出发"]},
+  "return":{"p":"rɪˈtɜːrn","m":["返回","回来","归还"]},
+  "arrive":{"p":"əˈraɪv","m":["到达","抵达","达到"]},
+  "travel":{"p":"ˈtrævəl","m":["旅行","出行","旅行"]},
+  "visit":{"p":"ˈvɪzɪt","m":["访问","参观","拜访"]},
+  "explore":{"p":"ɪkˈsplɔːr","m":["探索","探险","探究"]},
+  "enjoy":{"p":"ɪnˈdʒɔɪ","m":["享受","喜欢","欣赏"]},
+  "relax":{"p":"rɪˈlæks","m":["放松","休息","放松"]},
+  "believe":{"p":"bɪˈliːv","m":["相信","认为","信任"]},
+  "imagine":{"p":"ɪˈmædʒɪn","m":["想象","设想","猜想"]},
+  "remember":{"p":"rɪˈmembər","m":["记得","记住","回忆起"]},
+  "forget":{"p":"fərˈɡet","m":["忘记","遗忘","忽略"]},
+  "dream":{"p":"driːm","m":["做梦","梦想","梦见"]},
+  "notice":{"p":"ˈnəʊtɪs","m":["注意","通知","注意到"]},
+  "consider":{"p":"kənˈsɪdər","m":["考虑","认为","思考"]},
+  "exist":{"p":"ɪɡˈzɪst","m":["存在","生存","出现"]},
+  "appear":{"p":"əˈpɪər","m":["出现","显得","来到"]},
+  "disappear":{"p":"ˌdɪsəˈpɪər","m":["消失","不见","消散"]},
+  "change":{"p":"tʃeɪndʒ","m":["改变","变化","更换"]},
+  "develop":{"p":"dɪˈveləp","m":["发展","开发","发育"]},
+  "improve":{"p":"ɪmˈpruːv","m":["改进","改善","提高"]},
+  "increase":{"p":"ɪnˈkriːs","m":["增加","增长","提高"]},
+  "decrease":{"p":"dɪˈkriːs","m":["减少","降低","减小"]},
+  "rise":{"p":"raɪz","m":["上升","上涨","起身"]},
+  "fall":{"p":"fɔːl","m":["下降","落下","倒下"]},
+  "raise":{"p":"reɪz","m":["举起","提高","提升"]},
+  "drop":{"p":"drɒp","m":["落下","降低","放弃"]},
+  "fill":{"p":"fɪl","m":["填充","装满","布满"]},
+  "empty":{"p":"ˈempti","m":["空的","倒空","空洞的"]},
+  "clean":{"p":"kliːn","m":["干净的","清洁","打扫"]},
+  "dirty":{"p":"ˈdɜːrti","m":["脏的","弄脏","肮脏的"]},
+  "wash":{"p":"wɒʃ","m":["洗","洗涤","冲洗"]},
+  "cook":{"p":"kʊk","m":["烹饪","煮","厨师"]},
+  "paint":{"p":"peɪnt","m":["画","涂漆","绘画"]},
+  "draw":{"p":"drɔː","m":["画","拉","抽取"]},
+  "sing":{"p":"sɪŋ","m":["唱","唱歌","演唱"]},
+  "dance":{"p":"dɑːns","m":["跳舞","舞蹈","舞会"]},
+  "play":{"p":"pleɪ","m":["玩","演奏","比赛"]},
+  "work":{"p":"wɜːrk","m":["工作","劳动","操作"]},
+  "rest":{"p":"rest","m":["休息","其余","倚靠"]},
+  "open":{"p":"ˈəʊpən","m":["打开","开","开放的"]},
+  "close":{"p":"kləʊz","m":["关闭","闭合","接近"]},
+  "lock":{"p":"lɒk","m":["锁","锁定","锁上"]},
+  "unlock":{"p":"ʌnˈlɒk","m":["解锁","打开","松开"]},
+  "push":{"p":"pʊʃ","m":["推","推动","推进"]},
+  "pull":{"p":"pʊl","m":["拉","拉力","拖"]},
+  "move":{"p":"muːv","m":["移动","行动","感动"]},
+  "stay":{"p":"steɪ","m":["停留","留下","待"]},
+  "enter":{"p":"ˈentər","m":["进入","加入","开始"]},
+  "exit":{"p":"ˈeksɪt","m":["退出","离开","出口"]},
+  "climb":{"p":"klaɪm","m":["爬","攀爬","攀登"]},
+  "jump":{"p":"dʒʌmp","m":["跳","跳跃","跳过"]},
+  "swim":{"p":"swɪm","m":["游泳","游","游泳"]},
+  "fly":{"p":"flaɪ","m":["飞","飞行","飞翔"]},
+  "drive":{"p":"draɪv","m":["驾驶","驱动","开车"]},
+  "ride":{"p":"raɪd","m":["骑","乘坐","驾驶"]},
+  "hide":{"p":"haɪd","m":["藏","隐藏","躲藏"]},
+  "show":{"p":"ʃəʊ","m":["显示","表明","展示"]},
+  "hide":{"p":"haɪd","m":["隐藏","隐瞒","躲藏"]},
+  "explain":{"p":"ɪkˈspleɪn","m":["解释","说明","讲解"]},
+  "describe":{"p":"dɪˈskraɪb","m":["描述","形容","描写"]},
+  "define":{"p":"dɪˈfaɪn","m":["定义","规定","说明"]},
+  "limit":{"p":"ˈlɪmɪt","m":["限制","限度","极限"]},
+  "protect":{"p":"prəˈtekt","m":["保护","保卫","警戒"]},
+  "prevent":{"p":"prɪˈvent","m":["预防","阻止","防止"]},
+  "allow":{"p":"əˈlaʊ","m":["允许","准许","容许"]},
+  "forbid":{"p":"fərˈbɪd","m":["禁止","阻止","不许"]},
+  "force":{"p":"fɔːrs","m":["力量","强迫","迫使"]},
+  "order":{"p":"ˈɔːrdər","m":["命令","顺序","订购"]},
+  "warn":{"p":"wɔːrn","m":["警告","提醒","告诫"]},
+  "control":{"p":"kənˈtrəʊl","m":["控制","管理","操控"]},
+  "lead":{"p":"liːd","m":["领导","引导","率领"]},
+  "follow":{"p":"ˈfɒləʊ","m":["跟随","遵循","跟着"]},
+  "guide":{"p":"ɡaɪd","m":["指导","引导","向导"]},
+  "direct":{"p":"dəˈrekt","m":["指导","导演","直接的"]},
+  "manage":{"p":"ˈmænɪdʒ","m":["管理","经营","设法"]},
+  "deal":{"p":"diːl","m":["处理","交易","协议"]},
+  "prepare":{"p":"prɪˈpeər","m":["准备","预备","筹备"]},
+  "plan":{"p":"plæn","m":["计划","规划","打算"]},
+  "organize":{"p":"ˈɔːrɡənaɪz","m":["组织","筹备","组织"]},
+  "complete":{"p":"kəmˈpliːt","m":["完成","完整的","结束"]},
+  "finish":{"p":"ˈfɪnɪʃ","m":["完成","结束","完结"]},
+  "begin":{"p":"bɪˈɡɪn","m":["开始","着手","起始"]},
+  "start":{"p":"stɑːrt","m":["开始","启动","起点"]},
+  "continue":{"p":"kənˈtɪnjuː","m":["继续","连续","延续"]},
+  "stop":{"p":"stɒp","m":["停止","车站","阻止"]},
+  "wait":{"p":"weɪt","m":["等待","等候","期待"]},
+  "hurry":{"p":"ˈhʌri","m":["匆忙","赶紧","急忙"]},
+  "delay":{"p":"dɪˈleɪ","m":["延迟","耽搁","延期"]},
+  "remember":{"p":"rɪˈmembər","m":["记得","记住","记起"]},
+  "forget":{"p":"fərˈɡet","m":["忘记","遗忘","忽略"]},
+  "realize":{"p":"ˈriːəlaɪz","m":["实现","认识到","明白"]},
+  "accept":{"p":"əkˈsept","m":["接受","承认","同意"]},
+  "reject":{"p":"rɪˈdʒekt","m":["拒绝","否决","驳回"]},
+  "offer":{"p":"ˈɒfər","m":["提供","提出","出价"]},
+  "request":{"p":"rɪˈkwest","m":["请求","要求","需要"]},
+  "demand":{"p":"dɪˈmɑːnd","m":["要求","需求","需要"]},
+  "suggest":{"p":"səɡˈdʒest","m":["建议","提出","暗示"]},
+  "recommend":{"p":"ˌrekəˈmend","m":["推荐","建议","劝告"]},
+  "advise":{"p":"ədˈvaɪz","m":["建议","劝告","建议"]},
+  "warn":{"p":"wɔːrn","m":["警告","提醒","告诫"]},
+  "confirm":{"p":"kənˈfɜːrm","m":["确认","证实","肯定"]},
+  "prove":{"p":"pruːv","m":["证明","证实","表明"]},
+  "test":{"p":"test","m":["测试","测验","试验"]},
+  "check":{"p":"tʃek","m":["检查","核对","查看"]},
+  "examine":{"p":"ɪɡˈzæmɪn","m":["检查","考试","审查"]},
+  "study":{"p":"ˈstʌdi","m":["学习","研究","书房"]},
+  "analyze":{"p":"ˈænəlaɪz","m":["分析","研究","解析"]},
+  "compare":{"p":"kəmˈpeər","m":["比较","对比","比作"]},
+  "contrast":{"p":"kənˈtrɑːst","m":["对比","对照","差异"]},
+  "relate":{"p":"rɪˈleɪt","m":["联系","涉及","叙述"]},
+  "connect":{"p":"kəˈnekt","m":["连接","联系","衔接"]},
+  "separate":{"p":"ˈsepəreɪt","m":["分开","分离","隔开"]},
+  "divide":{"p":"dɪˈvaɪd","m":["划分","分开","除"]},
+  "combine":{"p":"kəmˈbaɪn","m":["结合","合并","组合"]},
+  "mix":{"p":"mɪks","m":["混合","搅拌","混入"]},
+  "add":{"p":"æd","m":["添加","加","增加"]},
+  "remove":{"p":"rɪˈmuːv","m":["移除","删除","去掉"]},
+  "insert":{"p":"ɪnˈsɜːrt","m":["插入","嵌入","加入"]},
+  "replace":{"p":"rɪˈpleɪs","m":["替换","代替","更换"]},
+  "exchange":{"p":"ɪksˈtʃeɪndʒ","m":["交换","交流","兑换"]},
+  "share":{"p":"ʃeər","m":["分享","分担","份额"]},
+  "spread":{"p":"spred","m":["传播","展开","散布"]},
+  "cover":{"p":"ˈkʌvər","m":["覆盖","包括","掩饰"]},
+  "discover":{"p":"dɪˈskʌvər","m":["发现","发觉","了解到"]},
+  "invent":{"p":"ɪnˈvent","m":["发明","创造","虚构"]},
+  "create":{"p":"kriːˈeɪt","m":["创造","创建","产生"]},
+  "produce":{"p":"prəˈdjuːs","m":["生产","产生","创作"]},
+  "design":{"p":"dɪˈzaɪn","m":["设计","图案","计划"]},
+  "plan":{"p":"plæn","m":["计划","规划","打算"]},
+  "prepare":{"p":"prɪˈpeər","m":["准备","预备","筹备"]},
+  "organize":{"p":"ˈɔːrɡənaɪz","m":["组织","筹备","组织"]},
+  "manage":{"p":"ˈmænɪdʒ","m":["管理","经营","处理"]},
+  "control":{"p":"kənˈtrəʊl","m":["控制","管理","操控"]},
+  "lead":{"p":"liːd","m":["领导","引导","率领"]},
+  "guide":{"p":"ɡaɪd","m":["指导","引导","向导"]},
+  "support":{"p":"səˈpɔːrt","m":["支持","支撑","支援"]},
+  "oppose":{"p":"əˈpəʊz","m":["反对","反抗","抗争"]},
+  "fight":{"p":"faɪt","m":["打架","战斗","斗争"]},
+  "defend":{"p":"dɪˈfend","m":["防御","保卫","辩护"]},
+  "attack":{"p":"əˈtæk","m":["攻击","袭击","进攻"]},
+  "protect":{"p":"prəˈtekt","m":["保护","保卫","警戒"]},
+  "escape":{"p":"ɪˈskeɪp","m":["逃跑","逃脱","避开"]},
+  "avoid":{"p":"əˈvɔɪd","m":["避免","回避","躲开"]},
+  "face":{"p":"feɪs","m":["面对","面向","面临"]},
+  "solve":{"p":"sɒlv","m":["解决","解答","溶解"]},
+  "answer":{"p":"ˈænsər","m":["回答","答案","回应"]},
+  "question":{"p":"ˈkwestʃən","m":["问题","疑问","询问"]},
+  "discuss":{"p":"dɪˈskʌs","m":["讨论","谈论","论述"]},
+  "debate":{"p":"dɪˈbeɪt","m":["辩论","争论","讨论"]},
+  "argue":{"p":"ˈɑːrɡjuː","m":["争论","辩论","主张"]},
+  "agree":{"p":"əˈɡriː","m":["同意","赞成","一致"]},
+  "disagree":{"p":"ˌdɪsəˈɡriː","m":["不同意","不一致","分歧"]},
+  "confirm":{"p":"kənˈfɜːrm","m":["确认","证实","肯定"]},
+  "deny":{"p":"dɪˈnaɪ","m":["否认","否定","拒绝"]},
+  "admit":{"p":"ədˈmɪt","m":["承认","允许","接纳"]},
+  "refuse":{"p":"rɪˈfjuːz","m":["拒绝","抗拒","拒绝"]},
+  "accept":{"p":"əkˈsept","m":["接受","承认","同意"]},
+  "receive":{"p":"rɪˈsiːv","m":["收到","接待","接纳"]},
+  "send":{"p":"send","m":["发送","寄","派出"]},
+  "deliver":{"p":"dɪˈlɪvər","m":["递送","交付","发表"]},
+  "collect":{"p":"kəˈlekt","m":["收集","收藏","聚集"]},
+  "gather":{"p":"ˈɡæðər","m":["收集","聚集","集合"]},
+  "spread":{"p":"spred","m":["传播","展开","散布"]},
+  "announce":{"p":"əˈnaʊns","m":["宣布","通知","公布"]},
+  "publish":{"p":"ˈpʌblɪʃ","m":["出版","公布","发行"]},
+  "report":{"p":"rɪˈpɔːrt","m":["报告","汇报","报道"]},
+  "record":{"p":"ˈrekɔːrd","m":["记录","档案","唱片"]},
+  "mention":{"p":"ˈmenʃən","m":["提到","提及","说起"]},
+  "note":{"p":"nəʊt","m":["笔记","记录","注意"]},
+  "express":{"p":"ɪkˈspres","m":["表达","表示","表述"]},
+  "communicate":{"p":"kəˈmjuːnɪkeɪt","m":["交流","沟通","传达"]},
+  "translate":{"p":"trænzˈleɪt","m":["翻译","转化","解释"]},
+  "interpret":{"p":"ɪnˈtɜːrprɪt","m":["口译","解释","诠释"]},
+  "read":{"p":"riːd","m":["读","阅读","看懂"]},
+  "write":{"p":"raɪt","m":["写","写作","书写"]},
+  "spell":{"p":"spel","m":["拼写","拼出","导致"]},
+  "pronounce":{"p":"prəˈnaʊns","m":["发音","宣布","宣称"]},
+  "explain":{"p":"ɪkˈspleɪn","m":["解释","说明","讲解"]},
+  "describe":{"p":"dɪˈskraɪb","m":["描述","形容","描写"]},
+  "define":{"p":"dɪˈfaɪn","m":["定义","规定","释义"]},
+  "identify":{"p":"aɪˈdentɪfaɪ","m":["识别","鉴定","确定"]},
+  "recognize":{"p":"ˈrekəɡnaɪz","m":["认识","承认","识别"]},
+  "verify":{"p":"ˈverɪfaɪ","m":["验证","核实","证明"]},
+  "prove":{"p":"pruːv","m":["证明","证实","表明"]},
+  "confirm":{"p":"kənˈfɜːrm","m":["确认","证实","肯定"]},
+  "demonstrate":{"p":"ˈdemənstreɪt","m":["演示","证明","说明"]},
+  "illustrate":{"p":"ˈɪləstreɪt","m":["说明","阐明","图解"]},
+  "show":{"p":"ʃəʊ","m":["显示","表明","展示"]},
+  "display":{"p":"dɪˈspleɪ","m":["展示","显示","陈列"]},
+  "exhibit":{"p":"ɪɡˈzɪbɪt","m":["展出","展览","表现"]},
+  "present":{"p":"prɪˈzent","m":["呈现","展示","提出"]},
+  "introduce":{"p":"ˌɪntrəˈdjuːs","m":["介绍","引入","提出"]},
+  "recommend":{"p":"ˌrekəˈmend","m":["推荐","建议","劝告"]},
+  "suggest":{"p":"səɡˈdʒest","m":["建议","提出","暗示"]},
+  "advise":{"p":"ədˈvaɪz","m":["建议","劝告","忠告"]},
+  "warn":{"p":"wɔːrn","m":["警告","提醒","告诫"]},
+  "inform":{"p":"ɪnˈfɔːrm","m":["通知","告诉","通报"]},
+  "notify":{"p":"ˈnəʊtɪfaɪ","m":["通知","公告","报告"]},
+  "remind":{"p":"rɪˈmaɪnd","m":["提醒","使想起","提示"]},
+  "convince":{"p":"kənˈvɪns","m":["说服","使相信","使明白"]},
+  "persuade":{"p":"pərˈsweɪd","m":["说服","劝告","劝说"]},
+  "encourage":{"p":"ɪnˈkʌrɪdʒ","m":["鼓励","激励","促进"]},
+  "inspire":{"p":"ɪnˈspaɪər","m":["激励","鼓舞","启发"]},
+  "motivate":{"p":"ˈməʊtɪveɪt","m":["激励","促动","激发"]},
+  "influence":{"p":"ˈɪnfluəns","m":["影响","感化","势力"]},
+  "affect":{"p":"əˈfekt","m":["影响","感动","作用于"]},
+  "impact":{"p":"ˈɪmpækt","m":["影响","冲击","作用"]},
+  "impress":{"p":"ɪmˈpres","m":["给...深刻印象","使感动","使铭记"]},
+  "inspire":{"p":"ɪnˈspaɪər","m":["激励","鼓舞","启发"]},
+  "challenge":{"p":"ˈtʃælɪndʒ","m":["挑战","质疑","考验"]},
+  "invite":{"p":"ɪnˈvaɪt","m":["邀请","招待","请柬"]},
+  "welcome":{"p":"ˈwelkəm","m":["欢迎","款待","迎接"]},
+  "greet":{"p":"ɡriːt","m":["问候","打招呼","欢迎"]},
+  "congratulate":{"p":"kənˈɡrætʃʊleɪt","m":["祝贺","恭喜","庆贺"]},
+  "celebrate":{"p":"ˈselɪbreɪt","m":["庆祝","祝贺","歌颂"]},
+  "honor":{"p":"ˈɒnər","m":["尊敬","荣誉","尊重"]},
+  "respect":{"p":"rɪˈspekt","m":["尊重","尊敬","遵守"]},
+  "admire":{"p":"ədˈmaɪər","m":["钦佩","羡慕","欣赏"]},
+  "appreciate":{"p":"əˈpriːʃieɪt","m":["感激","欣赏","赏识"]},
+  "value":{"p":"ˈvæljuː","m":["重视","评价","价值"]},
+  "treasure":{"p":"ˈtreʒər","m":["珍视","珍藏","宝贝"]},
+  "cherish":{"p":"ˈtʃerɪʃ","m":["珍爱","爱护","珍惜"]},
+  "comfort":{"p":"ˈkʌmfət","m":["安慰","舒适","使舒适"]},
+  "satisfy":{"p":"ˈsætɪsfaɪ","m":["使满意","满足","说服"]},
+  "please":{"p":"pliːz","m":["使高兴","取悦","满意"]},
+  "amuse":{"p":"əˈmjuːz","m":["使快乐","逗笑","消遣"]},
+  "entertain":{"p":"ˌentərˈteɪn","m":["娱乐","招待","使娱乐"]},
+  "bore":{"p":"bɔːr","m":["使厌烦","钻孔","令人厌烦"]},
+  "confuse":{"p":"kənˈfjuːz","m":["使困惑","混淆","使混乱"]},
+  "surprise":{"p":"sərˈpraɪz","m":["使惊奇","突然袭击","意外"]},
+  "shock":{"p":"ʃɒk","m":["使震惊","冲击","震动"]},
+  "frighten":{"p":"ˈfraɪtən","m":["使惊恐","吓唬","惊恐"]},
+  "scare":{"p":"skeər","m":["惊吓","恐吓","害怕"]},
+  "embarrass":{"p":"ɪmˈbærəs","m":["使尴尬","使难堪","阻碍"]},
+  "disappoint":{"p":"ˌdɪsəˈpɔɪnt","m":["使失望","使沮丧","辜负"]},
+  "discourage":{"p":"dɪsˈkʌrɪdʒ","m":["使泄气","阻止","使沮丧"]},
+  "embolden":{"p":"ɪmˈbəʊldən","m":["使有胆量","使勇敢","鼓励"]},
+  "empower":{"p":"ɪmˈpaʊər","m":["授权","使能够","给予权力"]},
+  "enable":{"p":"ɪˈneɪbəl","m":["使能够","使可能","启用"]},
+  "allow":{"p":"əˈlaʊ","m":["允许","准许","容许"]},
+  "permit":{"p":"pərˈmɪt","m":["允许","许可","许可证"]},
+  "forbid":{"p":"fərˈbɪd","m":["禁止","阻止","不许"]},
+  "prevent":{"p":"prɪˈvent","m":["预防","阻止","防止"]},
+  "block":{"p":"blɒk","m":["阻止","堵塞","街区"]},
+  "restrict":{"p":"rɪˈstrɪkt","m":["限制","约束","限定"]},
+  "limit":{"p":"ˈlɪmɪt","m":["限制","限度","极限"]},
+  "ban":{"p":"bæn","m":["禁止","禁令","取缔"]},
+  "abolish":{"p":"əˈbɒlɪʃ","m":["废除","取消","废止"]},
+  "eliminate":{"p":"ɪˈlɪmɪneɪt","m":["消除","淘汰","删除"]},
+  "remove":{"p":"rɪˈmuːv","m":["移除","删除","去掉"]},
+  "delete":{"p":"dɪˈliːt","m":["删除","擦掉","删除"]},
+  "cancel":{"p":"ˈkænsəl","m":["取消","撤销","删除"]},
+  "destroy":{"p":"dɪˈstrɔɪ","m":["破坏","摧毁","毁坏"]},
+  "damage":{"p":"ˈdæmɪdʒ","m":["损害","损坏","伤痕"]},
+  "harm":{"p":"hɑːrm","m":["伤害","损害","危害"]},
+  "hurt":{"p":"hɜːrt","m":["伤害","疼痛","受伤"]},
+  "injure":{"p":"ˈɪndʒər","m":["伤害","损害","受伤"]},
+  "wound":{"p":"wuːnd","m":["伤","创伤","受伤"]},
+  "ruin":{"p":"ˈruːɪn","m":["毁灭","破产","废墟"]},
+  "spoil":{"p":"spɔɪl","m":["损坏","宠坏","破坏"]},
+  "ruin":{"p":"ˈruːɪn","m":["毁灭","破产","废墟"]},
+  "ruined":{"p":"ˈruːɪnd","m":["毁坏的","破产的","坠落的"]},
+  "ruins":{"p":"ˈruːɪnz","m":["废墟","遗迹","毁坏"]},
+  "waste":{"p":"weɪst","m":["浪费","废物","荒地"]},
+  "lose":{"p":"luːz","m":["失去","丢失","失败"]},
+  "miss":{"p":"mɪs","m":["错过","想念","失误"]},
+  "lack":{"p":"læk","m":["缺乏","没有","短缺"]},
+  "short":{"p":"ʃɔːrt","m":["短的","短缺的","短期的"]},
+  "need":{"p":"niːd","m":["需要","需求","必需"]},
+  "require":{"p":"rɪˈkwaɪər","m":["要求","需要","命令"]},
+  "demand":{"p":"dɪˈmɑːnd","m":["要求","需求","需要"]},
+  "expect":{"p":"ɪkˈspekt","m":["期望","预料","期待"]},
+  "hope":{"p":"hoʊp","m":["希望","期望","希望"]},
+  "wish":{"p":"wɪʃ","m":["希望","愿望","想要"]},
+  "desire":{"p":"dɪˈzaɪər","m":["渴望","愿望","欲望"]},
+  "long":{"p":"lɔːŋ","m":["渴望","长的","长期"]},
+  "dream":{"p":"driːm","m":["梦想","梦","愿望"]},
+  "aspire":{"p":"əˈspaɪər","m":["渴望","追求","立志"]},
+  "aim":{"p":"eɪm","m":["目标","瞄准","旨在"]},
+  "goal":{"p":"ɡəʊl","m":["目标","球门","进球"]},
+  "purpose":{"p":"ˈpɜːrpəs","m":["目的","意图","用途"]},
+  "intention":{"p":"ɪnˈtenʃən","m":["意图","目的","打算"]},
+  "plan":{"p":"plæn","m":["计划","规划","打算"]},
+  "intend":{"p":"ɪnˈtend","m":["意图","打算","想要"]},
+  "mean":{"p":"miːn","m":["意思是","打算","意味着"]},
+  "tend":{"p":"tend","m":["倾向","照顾","易于"]},
+  "incline":{"p":"ɪnˈklaɪn","m":["倾向","倾斜","使倾斜"]},
+  "prefer":{"p":"prɪˈfɜːr","m":["更喜欢","宁愿","偏好"]},
+  "choose":{"p":"tʃuːz","m":["选择","挑选","决定"]},
+  "select":{"p":"sɪˈlekt","m":["选择","挑选","选拔"]},
+  "pick":{"p":"pɪk","m":["挑选","采摘","选择"]},
+  "decide":{"p":"dɪˈsaɪd","m":["决定","判断","决心"]},
+  "determine":{"p":"dɪˈtɜːrmɪn","m":["决定","确定","测定"]},
+  "resolve":{"p":"rɪˈzɒlv","m":["解决","决定","决心"]},
+  "settle":{"p":"ˈsetəl","m":["解决","定居","安排"]},
+  "agree":{"p":"əˈɡriː","m":["同意","赞成","一致"]},
+  "approve":{"p":"əˈpruːv","m":["批准","赞成","同意"]},
+  "accept":{"p":"əkˈsept","m":["接受","承认","同意"]},
+  "consent":{"p":"kənˈsent","m":["同意","赞成","答应"]},
+  "comply":{"p":"kəmˈplaɪ","m":["服从","遵守","依从"]},
+  "refuse":{"p":"rɪˈfjuːz","m":["拒绝","抗拒","拒绝"]},
+  "reject":{"p":"rɪˈdʒekt","m":["拒绝","否决","驳回"]},
+  "decline":{"p":"dɪˈklaɪn","m":["拒绝","下降","衰落"]},
+  "deny":{"p":"dɪˈnaɪ","m":["否认","否定","拒绝"]},
+  "oppose":{"p":"əˈpəʊz","m":["反对","反抗","抗争"]},
+  "object":{"p":"əbˈdʒekt","m":["反对","抗议","物体"]},
+  "protest":{"p":"prəˈtest","m":["抗议","反对","断言"]},
+  "complain":{"p":"kəmˈpleɪn","m":["抱怨","投诉","抗议"]},
+  "criticize":{"p":"ˈkrɪtɪsaɪz","m":["批评","批判","评论"]},
+  "blame":{"p":"bleɪm","m":["责备","归咎于","责任"]},
+  "accuse":{"p":"əˈkjuːz","m":["指控","指责","控告"]},
+  "charge":{"p":"tʃɑːrdʒ","m":["指控","充电","费用"]},
+  "arrest":{"p":"əˈrest","m":["逮捕","拘留","阻止"]},
+  "capture":{"p":"ˈkæptʃər","m":["捕获","俘虏","夺取"]},
+  "seize":{"p":"siːz","m":["抓住","捕获","没收"]},
+  "grab":{"p":"ɡræb","m":["抓取","抢夺","夺取"]},
+  "grasp":{"p":"ɡrɑːsp","m":["抓住","理解","掌握"]},
+  "hold":{"p":"həʊld","m":["持有","握住","召开"]},
+  "catch":{"p":"kætʃ","m":["抓住","赶上","捕获"]},
+  "trap":{"p":"træp","m":["陷阱","困住","诱捕"]},
+  "trap":{"p":"træp","m":["陷阱","困住","诱捕"]},
+  "free":{"p":"friː","m":["自由的","免费的","释放"]},
+  "release":{"p":"rɪˈliːs","m":["释放","发布","放开"]},
+  "liberate":{"p":"ˈlɪbəreɪt","m":["解放","释放","使自由"]},
+  "rescue":{"p":"ˈreskjuː","m":["营救","救援","获救"]},
+  "save":{"p":"seɪv","m":["节省","储蓄","救助"]},
+  "protect":{"p":"prəˈtekt","m":["保护","保卫","警戒"]},
+  "defend":{"p":"dɪˈfend","m":["防御","保卫","辩护"]},
+  "guard":{"p":"ɡɑːrd","m":["守卫","警戒","看守"]},
+  "watch":{"p":"wɒtʃ","m":["看","观看","监视"]},
+  "monitor":{"p":"ˈmɒnɪtər","m":["监控","监测","监视"]},
+  "observe":{"p":"əbˈzɜːrv","m":["观察","注意到","遵守"]},
+  "notice":{"p":"ˈnəʊtɪs","m":["注意","通知","注意到"]},
+  "spot":{"p":"spɒt","m":["发现","斑点","地点"]},
+  "detect":{"p":"dɪˈtekt","m":["发现","侦查","探测"]},
+  "discover":{"p":"dɪˈskʌvər","m":["发现","发觉","了解到"]},
+  "find":{"p":"faɪnd","m":["找到","发现","觉得"]},
+  "search":{"p":"sɜːrtʃ","m":["搜索","搜索","查找"]},
+  "explore":{"p":"ɪkˈsplɔːr","m":["探索","探险","探究"]},
+  "investigate":{"p":"ɪnˈvestɪɡeɪt","m":["调查","研究","侦查"]},
+  "examine":{"p":"ɪɡˈzæmɪn","m":["检查","考试","审查"]},
+  "inspect":{"p":"ɪnˈspekt","m":["检查","视察","审视"]},
+  "check":{"p":"tʃek","m":["检查","核对","查看"]},
+  "test":{"p":"test","m":["测试","测验","试验"]},
+  "try":{"p":"traɪ","m":["尝试","试图","审判"]},
+  "experiment":{"p":"ɪkˈsperɪmənt","m":["实验","试验","尝试"]},
+  "analyze":{"p":"ˈænəlaɪz","m":["分析","研究","解析"]},
+  "assess":{"p":"əˈses","m":["评估","评价","估价"]},
+  "evaluate":{"p":"ɪˈvæljueɪt","m":["评估","评价","估价"]},
+  "measure":{"p":"ˈmeʒər","m":["测量","衡量","测量"]},
+  "calculate":{"p":"ˈkælkjuleɪt","m":["计算","估计","预测"]},
+  "compute":{"p":"kəmˈpjuːt","m":["计算","估算","用计算机算"]},
+  "count":{"p":"kaʊnt","m":["数","计数","计算"]},
+  "estimate":{"p":"ˈestɪmeɪt","m":["估计","评估","估价"]},
+  "judge":{"p":"dʒʌdʒ","m":["判断","裁决","评价"]},
+  "decide":{"p":"dɪˈsaɪd","m":["决定","判断","决心"]},
+  "conclude":{"p":"kənˈkluːd","m":["结论","结束","推断"]},
+  "infer":{"p":"ɪnˈfɜːr","m":["推断","推理","暗示"]},
+  "deduce":{"p":"dɪˈduːs","m":["推论","演绎","推断"]},
+  "assume":{"p":"əˈsjuːm","m":["假设","认为","承担"]},
+  "suppose":{"p":"səˈpəʊz","m":["假设","认为","猜想"]},
+  "guess":{"p":"ɡes","m":["猜测","推测","猜到"]},
+  "predict":{"p":"prɪˈdɪkt","m":["预测","预言","预料"]},
+  "forecast":{"p":"ˈfɔːrkɑːst","m":["预测","预报","预料"]},
+  "anticipate":{"p":"ænˈtɪsɪpeɪt","m":["预期","期待","预先考虑"]},
+  "expect":{"p":"ɪkˈspekt","m":["期望","预料","期待"]},
+  "hope":{"p":"hoʊp","m":["希望","期望","希望"]},
+  "await":{"p":"əˈweɪt","m":["等待","期待","等候"]},
+  "wait":{"p":"weɪt","m":["等待","等候","期待"]},
+  "anticipate":{"p":"ænˈtɪsɪpeɪt","m":["预期","期待","预先考虑"]},
+  "prepare":{"p":"prɪˈpeər","m":["准备","预备","筹备"]},
+  "plan":{"p":"plæn","m":["计划","规划","打算"]},
+  "organize":{"p":"ˈɔːrɡənaɪz","m":["组织","筹备","组织"]},
+  "arrange":{"p":"əˈreɪndʒ","m":["安排","筹备","整理"]},
+  "schedule":{"p":"ˈskedʒuːl","m":["安排","计划","时间表"]},
+  "book":{"p":"bʊk","m":["预订","书籍","预订"]},
+  "reserve":{"p":"rɪˈzɜːrv","m":["预订","保留","储备"]},
+  "confirm":{"p":"kənˈfɜːrm","m":["确认","证实","肯定"]},
+  "verify":{"p":"ˈverɪfaɪ","m":["验证","核实","证明"]},
+  "validate":{"p":"ˈvælɪdeɪt","m":["验证","批准","使生效"]},
+  "prove":{"p":"pruːv","m":["证明","证实","表明"]},
+  "demonstrate":{"p":"ˈdemənstreɪt","m":["演示","证明","说明"]},
+  "illustrate":{"p":"ˈɪləstreɪt","m":["说明","阐明","图解"]},
+  "show":{"p":"ʃəʊ","m":["显示","表明","展示"]},
+  "display":{"p":"dɪˈspleɪ","m":["展示","显示","陈列"]},
+  "reveal":{"p":"rɪˈviːl","m":["揭示","揭露","显示"]},
+  "expose":{"p":"ɪkˈspəʊz","m":["揭露","曝光","使暴露"]},
+  "uncover":{"p":"ʌnˈkʌvər","m":["发现","揭露","揭开"]},
+  "disclose":{"p":"dɪsˈkləʊz","m":["揭露","透露","公开"]},
+  "leak":{"p":"liːk","m":["泄漏","漏洞","透露"]},
+  "announce":{"p":"əˈnaʊns","m":["宣布","通知","公布"]},
+  "declare":{"p":"dɪˈkleər","m":["宣布","声明","申报"]},
+  "proclaim":{"p":"prəˈkleɪm","m":["宣布","宣告","声明"]},
+  "publish":{"p":"ˈpʌblɪʃ","m":["出版","公布","发行"]},
+  "broadcast":{"p":"ˈbrɔːdkɑːst","m":["广播","播送","宣传"]},
+  "report":{"p":"rɪˈpɔːrt","m":["报告","汇报","报道"]},
+  "recording":{"p":"rɪˈkɔːrdɪŋ","m":["记录","录音","录像"]},
+  "document":{"p":"ˈdɒkjʊmənt","m":["文件","记录","记录"]},
+  "file":{"p":"faɪl","m":["文件","文件夹","归档"]},
+  "note":{"p":"nəʊt","m":["笔记","记录","注意"]},
+  "mention":{"p":"ˈmenʃən","m":["提到","提及","说起"]},
+  "refer":{"p":"rɪˈfɜːr","m":["参考","提到","涉及"]},
+  "cite":{"p":"saɪt","m":["引用","引证","举例"]},
+  "quote":{"p":"kwəʊt","m":["引用","引述","报价"]},
+  "comment":{"p":"ˈkɒment","m":["评论","注释","说明"]},
+  "explain":{"p":"ɪkˈspleɪn","m":["解释","说明","讲解"]},
+  "interpret":{"p":"ɪnˈtɜːrprɪt","m":["口译","解释","诠释"]},
+  "translate":{"p":"trænzˈleɪt","m":["翻译","转化","解释"]},
+  "summarize":{"p":"ˈsʌməraɪz","m":["总结","概括","摘要"]},
+  "outline":{"p":"ˈaʊtlaɪn","m":["概述","大纲","轮廓"]},
+  "sketch":{"p":"sketʃ","m":["概述","素描","草图"]},
+  "describe":{"p":"dɪˈskraɪb","m":["描述","形容","描写"]},
+  "depict":{"p":"dɪˈpɪkt","m":["描述","描写","描绘"]},
+  "portray":{"p":"pɔːrˈtreɪ","m":["描绘","扮演","描写"]},
+  "characterize":{"p":"ˈkærəktəraɪz","m":["描述","表示...的特征","刻画"]},
+  "identify":{"p":"aɪˈdentɪfaɪ","m":["识别","鉴定","确定"]},
+  "classify":{"p":"ˈklæsɪfaɪ","m":["分类","归类","分门别类"]},
+  "categorize":{"p":"ˈkætəɡəraɪz","m":["分类","加以分类","类别化"]},
+  "sort":{"p":"sɔːrt","m":["分类","整理","排序"]},
+  "group":{"p":"ɡruːp","m":["组","团体","群"]},
+  "organize":{"p":"ˈɔːrɡənaɪz","m":["组织","筹备","组织"]},
+  "arrange":{"p":"əˈreɪndʒ","m":["安排","筹备","整理"]},
+  "order":{"p":"ˈɔːrdər","m":["命令","顺序","订购"]},
+  "rank":{"p":"ræŋk","m":["排名","等级","列队"]},
+  "grade":{"p":"ɡreɪd","m":["等级","年级","评分"]},
+  "rate":{"p":"reɪt","m":["评级","比率","评价"]},
+  "value":{"p":"ˈvæljuː","m":["价值","值","意义"]},
+  "price":{"p":"praɪs","m":["价格","代价","价值"]},
+  "cost":{"p":"kɒst","m":["成本","费用","代价"]},
+  "worth":{"p":"wɜːrθ","m":["价值","值得","价值"]},
+  "benefit":{"p":"ˈbenɪfɪt","m":["益处","好处","利益"]},
+  "profit":{"p":"ˈprɒfɪt","m":["利润","盈利","利益"]},
+  "gain":{"p":"ɡeɪn","m":["获得","增益","利益"]},
+  "loss":{"p":"lɒs","m":["损失","失去","失败"]},
+  "earn":{"p":"ɜːrn","m":["赚得","获得","挣得"]},
+  "win":{"p":"wɪn","m":["赢","获胜","赢得"]},
+  "gain":{"p":"ɡeɪn","m":["获得","增益","利益"]},
+  "achieve":{"p":"əˈtʃiːv","m":["实现","达到","取得"]},
+  "accomplish":{"p":"əˈkʌmplɪʃ","m":["完成","实现","成就"]},
+  "attain":{"p":"əˈteɪn","m":["达到","获得","到达"]},
+  "reach":{"p":"riːtʃ","m":["达到","到达","伸出"]},
+  "obtain":{"p":"əbˈteɪn","m":["获得","得到","实现"]},
+  "acquire":{"p":"əˈkwaɪər","m":["获得","学到","收购"]},
+  "secure":{"p":"sɪˈkjʊər","m":["获得","安全的","保护"]},
+  "collect":{"p":"kəˈlekt","m":["收集","收藏","聚集"]},
+  "gather":{"p":"ˈɡæðər","m":["收集","聚集","集合"]},
+  "accumulate":{"p":"əˈkjuːmjʊleɪt","m":["积累","积聚","堆积"]},
+  "save":{"p":"seɪv","m":["节省","储蓄","救助"]},
+  "store":{"p":"stɔːr","m":["存储","储存","仓库"]},
+  "stock":{"p":"stɒk","m":["库存","储备","股票"]},
+  "reserve":{"p":"rɪˈzɜːrv","m":["储备","保留","预订"]},
+  "supply":{"p":"səˈplaɪ","m":["供应","供给","补给"]},
+  "provide":{"p":"prəˈvaɪd","m":["提供","供给","规定"]},
+  "offer":{"p":"ˈɒfər","m":["提供","提出","出价"]},
+  "give":{"p":"ɡɪv","m":["给","给予","赠送"]},
+  "grant":{"p":"ɡrænt","m":["授予","给予","拨款"]},
+  "award":{"p":"əˈwɔːrd","m":["授予","奖励","奖品"]},
+  "donate":{"p":"dəʊˈneɪt","m":["捐赠","捐献","赠送"]},
+  "contribute":{"p":"kənˈtrɪbjuːt","m":["贡献","捐助","投稿"]},
+  "share":{"p":"ʃeər","m":["分享","分担","份额"]},
+  "distribute":{"p":"dɪˈstrɪbjuːt","m":["分发","分配","散布"]},
+  "allocate":{"p":"ˈæləkeɪt","m":["分配","拨给","分派"]},
+  "assign":{"p":"əˈsaɪn","m":["分配","指派","布置"]},
+  "appoint":{"p":"əˈpɔɪnt","m":["任命","指定","约定"]},
+  "hire":{"p":"ˈhaɪər","m":["雇佣","租用","雇用"]},
+  "employ":{"p":"ɪmˈplɔɪ","m":["雇佣","使用","雇用"]},
+  "recruit":{"p":"rɪˈkruːt","m":["招聘","招募","新兵"]}
+};
+
+// ============================================================
+// 状态管理
+// ============================================================
+let articleText = '';
+let sentences = [];
+let currentSentenceIndex = 0;
+let isShadowActive = false;
+let isPaused = false;
+let speechRate = 1;
+let synth = window.speechSynthesis;
+let activeTooltip = null;
+
+// DOM 元素
+const modal = document.getElementById('welcomeModal');
+const startBtn = document.getElementById('startLearning');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const dontShowCheckbox = document.getElementById('dontShowAgain');
+const importBtn = document.getElementById('importBtn');
+const clearBtn = document.getElementById('clearBtn');
+const articleInput = document.getElementById('articleInput');
+const fileInput = document.getElementById('fileInput');
+const articleSection = document.getElementById('articleSection');
+const articleContent = document.getElementById('articleContent');
+const noContent = document.getElementById('noContent');
+const controls = document.getElementById('controls');
+const shadowToggle = document.getElementById('shadowToggle');
+const shadowStatus = document.getElementById('shadowStatus');
+const speedSlider = document.getElementById('speedSlider');
+const speedValue = document.getElementById('speedValue');
+const currentSentenceEl = document.getElementById('currentSentence');
+const sentenceCounter = document.getElementById('sentenceCounter');
+const progressBar = document.getElementById('progressBar');
+const progressFill = document.getElementById('progressFill');
+const restartBtn = document.getElementById('restartBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+
+// ============================================================
+// 初始化
+// ============================================================
+function init() {
+  if (localStorage.getItem('shadowLearningDismissed')) {
+    modal.classList.remove('visible');
+  } else {
+    modal.classList.add('visible');
+  }
+}
+
+function closeModal() {
+  modal.classList.remove('visible');
+  if (dontShowCheckbox.checked) {
+    localStorage.setItem('shadowLearningDismissed', 'true');
+  }
+}
+
+// ============================================================
+// 事件绑定
+// ============================================================
+closeModalBtn.addEventListener('click', closeModal);
+startBtn.addEventListener('click', closeModal);
+
+// 导入文本
+importBtn.addEventListener('click', function() {
+  const text = articleInput.value.trim();
+  if (text) {
+    articleText = text;
+    renderArticle();
+    articleSection.classList.add('active');
+    noContent.classList.add('hidden');
+    controls.classList.add('active');
+    splitSentences();
+    saveToHistory(text);
+  }
+});
+
+// ============================================================
+// 历史记录管理
+// ============================================================
+const MAX_HISTORY = 20;
+const historyKey = 'shadowLearningHistory';
+
+function getHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(historyKey)) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveToHistory(text) {
+  const history = getHistory();
+  // 检查是否已有相同内容，只保留一个入口
+  const existingIndex = history.findIndex(function(item) { return item.content === text; });
+  if (existingIndex !== -1) {
+    // 已存在：更新时间为最新，但保持在原位置（最新使用的放最前）
+    history.splice(existingIndex, 1);
+  }
+  const title = text.substring(0, 50).replace(/\s+/g, ' ').trim();
+  const entry = {
+    id: Date.now(),
+    title: title,
+    content: text,
+    time: new Date().toLocaleString('zh-CN')
+  };
+  history.unshift(entry);
+  if (history.length > MAX_HISTORY) history.pop();
+  localStorage.setItem(historyKey, JSON.stringify(history));
+  renderHistory();
+}
+
+function loadFromHistory(entry) {
+  articleInput.value = entry.content;
+  importBtn.click();
+}
+
+function deleteHistoryItem(id) {
+  const history = getHistory().filter(function(item) { return item.id !== id; });
+  localStorage.setItem(historyKey, JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const history = getHistory();
+  const section = document.getElementById('historySection');
+  const list = document.getElementById('historyList');
+
+  if (history.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+  list.innerHTML = history.map(function(item) {
+    return '<div class="history-item" data-id="' + item.id + '">' +
+      '<span class="history-item-text" title="' + item.content.replace(/"/g, '&quot;') + '">' + item.title + '</span>' +
+      '<span class="history-item-time">' + item.time + '</span>' +
+      '<button class="history-item-del" data-id="' + item.id + '">×</button>' +
+      '</div>';
+  }).join('');
+
+  list.querySelectorAll('.history-item').forEach(function(el) {
+    el.addEventListener('click', function(e) {
+      if (e.target.classList.contains('history-item-del')) {
+        e.stopPropagation();
+        deleteHistoryItem(parseInt(e.target.dataset.id));
+      } else {
+        const id = parseInt(el.dataset.id);
+        const entry = getHistory().find(function(item) { return item.id === id; });
+        if (entry) loadFromHistory(entry);
+      }
+    });
+  });
+}
+
+renderHistory();
+
+// 清空内容
+clearBtn.addEventListener('click', function() {
+  articleInput.value = '';
+  articleText = '';
+  sentences = [];
+  currentSentenceIndex = 0;
+  isShadowActive = false;
+  isPaused = false;
+  shadowToggle.classList.remove('active');
+  shadowStatus.textContent = '已关闭';
+  articleSection.classList.remove('active');
+  controls.classList.remove('active');
+  noContent.classList.remove('hidden');
+  stopSpeech();
+  resetHighlights();
+});
+
+// 文件上传
+fileInput.addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      articleInput.value = event.target.result;
+    };
+    reader.readAsText(file);
+  }
+});
+
+// 跟读开关
+shadowToggle.addEventListener('click', function() {
+  isShadowActive = !isShadowActive;
+  shadowToggle.classList.toggle('active', isShadowActive);
+  shadowStatus.textContent = isShadowActive ? '进行中' : '已关闭';
+  if (isShadowActive) {
+    isPaused = false;
+    pauseBtn.textContent = '暂停';
+    progressBar.classList.add('active');
+    startShadowReading();
+  } else {
+    stopSpeech();
+    resetHighlights();
+    progressBar.classList.remove('active');
+  }
+});
+
+// 语速调节
+speedSlider.addEventListener('input', function(e) {
+  speechRate = parseFloat(e.target.value);
+  speedValue.textContent = speechRate.toFixed(1) + 'x';
+});
+
+// 重新开始
+restartBtn.addEventListener('click', function() {
+  var selector = document.getElementById('sentenceSelector');
+  currentSentenceIndex = parseInt(selector.value) || 0;
+  isPaused = false;
+  pauseBtn.textContent = '暂停';
+  resetHighlights();
+  progressFill.style.width = (sentences.length > 0 ? ((currentSentenceIndex + 1) / sentences.length * 100) : 0) + '%';
+  currentSentenceEl.textContent = (currentSentenceIndex + 1) + ' / ' + sentences.length;
+  if (isShadowActive) startShadowReading();
+});
+
+// 暂停/继续
+pauseBtn.addEventListener('click', function() {
+  isPaused = !isPaused;
+  pauseBtn.textContent = isPaused ? '继续' : '暂停';
+  if (isPaused) {
+    stopSpeech();
+  } else if (isShadowActive) {
+    startShadowReading();
+  }
+});
+
+// ============================================================
+// 句子切割
+// ============================================================
+function splitSentences() {
+  sentences = articleText.split(/(?<=[.!?])\s+/).filter(function(s) {
+    return s.trim();
+  });
+  currentSentenceIndex = 0;
+  currentSentenceEl.textContent = '- / ' + sentences.length;
+
+  const selector = document.getElementById('sentenceSelector');
+  if (sentences.length > 1) {
+    var options = '<option value="0">从头开始</option>';
+    sentences.forEach(function(s, i) {
+      var preview = s.substring(0, 30).replace(/\s+/g, ' ');
+      options += '<option value="' + i + '">第' + (i + 1) + '句: ' + preview + (s.length > 30 ? '...' : '') + '</option>';
+    });
+    selector.innerHTML = options;
+    selector.style.display = 'inline-block';
+  } else {
+    selector.style.display = 'none';
+  }
+}
+
+// ============================================================
+// 渲染文章
+// ============================================================
+function renderArticle() {
+  const words = articleText.split(/(\s+)/);
+  var html = '';
+  words.forEach(function(part) {
+    if (/^\s+$/.test(part)) {
+      html += part;
+    } else {
+      var cleanWord = part.replace(/[^a-zA-Z']/g, '').toLowerCase();
+      var wordId = 'word_' + Math.random().toString(36).substr(2, 9);
+      html += '<span class="word" id="' + wordId + '" data-word="' + cleanWord + '">' + part + '</span>';
+    }
+  });
+  articleContent.innerHTML = html;
+
+  document.querySelectorAll('.word').forEach(function(el) {
+    el.addEventListener('mouseenter', showTooltip);
+    el.addEventListener('mouseleave', hideTooltip);
+    el.addEventListener('click', speakWord);
+  });
+}
+
+// ============================================================
+// 联网查词（Free Dictionary API + Google翻译）
+// ============================================================
+async function fetchWordDefinition(word) {
+  try {
+    const response = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + word);
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (!data || !data[0]) return null;
+
+    const entry = data[0];
+
+    // 优先从 phonetics 数组中找带音标的值
+    var phonetic = '';
+    if (entry.phonetic) {
+      phonetic = entry.phonetic;
+    } else if (entry.phonetics && entry.phonetics.length > 0) {
+      var found = entry.phonetics.find(function(p) { return p.text && p.text.trim(); });
+      phonetic = found ? found.text : '';
+    }
+
+    const meanings = [];
+    if (entry.meanings) {
+      entry.meanings.forEach(function(meaning) {
+        if (meaning.definitions && meaning.definitions.length > 0) {
+          meaning.definitions.slice(0, 2).forEach(function(def) {
+            if (def.definition) meanings.push(def.definition);
+          });
+        }
+      });
+    }
+
+    // 确保至少有英文释义
+    var displayMeanings = meanings.slice(0, 3);
+    if (displayMeanings.length === 0) {
+      displayMeanings = ['释义待查'];
+    }
+
+    // 尝试获取中文翻译
+    var chineseMeanings = displayMeanings.slice();
+    try {
+      const transResponse = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh&dt=t&q=' + encodeURIComponent(displayMeanings.join('|||')));
+      if (transResponse.ok) {
+        const transData = await transResponse.json();
+        if (transData && transData[0] && transData[0].length > 0) {
+          var translated = transData[0].map(function(item) { return item[0]; }).filter(function(s) { return s && s.trim(); });
+          if (translated.length > 0) {
+            chineseMeanings = translated.slice(0, 3);
+          }
+        }
+      }
+    } catch (e) {}
+
+    // 如果中文翻译失败或为空，用英文释义
+    if (chineseMeanings.length === 0 || (chineseMeanings.length === 1 && chineseMeanings[0] === '释义待查')) {
+      chineseMeanings = displayMeanings;
+    }
+
+    return {
+      p: phonetic || '-',
+      m: chineseMeanings
+    };
+  } catch (err) {
+    return null;
+  }
+}
+
+// ============================================================
+// Tooltip 显示（跟随鼠标）
+// ============================================================
+var mouseX = 0, mouseY = 0;
+
+document.addEventListener('mousemove', function(e) {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+});
+
+function showTooltip(e) {
+  var wordEl = e.target;
+  var word = wordEl.dataset.word;
+  if (!word) return;
+
+  var dictEntry = DICT[word];
+
+  hideTooltip(e);
+
+  var tooltip = document.createElement('div');
+  tooltip.className = 'tooltip';
+  tooltip.innerHTML = '<div class="tooltip-word">' + word + '</div><div class="tooltip-phonetic">查询中...</div><div class="tooltip-meaning"></div>';
+  document.body.appendChild(tooltip);
+
+  activeTooltip = tooltip;
+
+  if (dictEntry) {
+    tooltip.innerHTML =
+      '<div class="tooltip-word">' + word + '</div>' +
+      '<div class="tooltip-phonetic">' + (dictEntry.p || '-') + '</div>' +
+      '<div class="tooltip-meaning">' + dictEntry.m.slice(0, 3).map(function(m) { return '<span>' + m + '</span>'; }).join('') + '</div>';
+    positionTooltipAtMouse(tooltip);
+    requestAnimationFrame(function() { tooltip.classList.add('visible'); });
+  } else {
+    fetchWordDefinition(word).then(function(result) {
+      if (activeTooltip === tooltip) {
+        if (result) {
+          tooltip.innerHTML =
+            '<div class="tooltip-word">' + word + '</div>' +
+            '<div class="tooltip-phonetic">' + (result.p || '-') + '</div>' +
+            '<div class="tooltip-meaning">' + result.m.slice(0, 3).map(function(m) { return '<span>' + m + '</span>'; }).join('') + '</div>';
+        } else {
+          tooltip.innerHTML =
+            '<div class="tooltip-word">' + word + '</div>' +
+            '<div class="tooltip-phonetic">-</div>' +
+            '<div class="tooltip-meaning"><span>释义待查</span></div>';
+        }
+        positionTooltipAtMouse(tooltip);
+        tooltip.classList.add('visible');
+      }
+    });
+  }
+}
+
+function positionTooltipAtMouse(tooltip) {
+  var rect = tooltip.getBoundingClientRect();
+  var offset = 15;
+
+  var left = mouseX - rect.width / 2;
+  var top = mouseY + offset;
+
+  if (left < 10) left = 10;
+  if (left + rect.width > window.innerWidth - 10) {
+    left = window.innerWidth - rect.width - 10;
+  }
+  if (top + rect.height > window.innerHeight - 10) {
+    top = mouseY - rect.height - offset;
+  }
+
+  tooltip.style.left = left + 'px';
+  tooltip.style.top = top + 'px';
+}
+
+function hideTooltip(e) {
+  if (activeTooltip) {
+    activeTooltip.remove();
+    activeTooltip = null;
+  }
+}
+
+// ============================================================
+// 语音合成 - 获取最佳英文女声
+// ============================================================
+var selectedVoice = null;
+
+function loadVoices() {
+  var voices = synth.getVoices();
+  var femaleVoice = voices.find(function(v) {
+    return v.lang.indexOf('en') === 0 && (v.name.toLowerCase().indexOf('female') !== -1 || v.name.toLowerCase().indexOf('woman') !== -1 || v.name.toLowerCase().indexOf('samantha') !== -1 || v.name.toLowerCase().indexOf('victoria') !== -1 || v.name.toLowerCase().indexOf('karen') !== -1 || v.name.toLowerCase().indexOf('moira') !== -1 || v.name.toLowerCase().indexOf('tessa') !== -1 || v.name.toLowerCase().indexOf('fiona') !== -1 || v.name.toLowerCase().indexOf('veena') !== -1);
+  });
+  if (femaleVoice) {
+    selectedVoice = femaleVoice;
+  } else {
+    var enVoice = voices.find(function(v) { return v.lang.indexOf('en') === 0; });
+    selectedVoice = enVoice || null;
+  }
+}
+
+if (synth.onvoiceschanged !== undefined) {
+  synth.onvoiceschanged = loadVoices;
+}
+loadVoices();
+
+function getUtterance(text) {
+  var utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'en-US';
+  utterance.rate = speechRate;
+  utterance.pitch = 1;
+  if (selectedVoice) {
+    utterance.voice = selectedVoice;
+  }
+  return utterance;
+}
+
+// ============================================================
+// 单词发音
+// ============================================================
+function speakWord(e) {
+  var word = e.target.dataset.word;
+  if (!word) return;
+  var utterance = getUtterance(word);
+  utterance.rate = 1;
+  synth.cancel();
+  synth.speak(utterance);
+}
+
+// ============================================================
+// 影子跟读
+// ============================================================
+function startShadowReading() {
+  if (!sentences.length) return;
+  readNextSentence();
+}
+
+function readNextSentence() {
+  if (isPaused || !isShadowActive) return;
+
+  if (currentSentenceIndex >= sentences.length) {
+    isShadowActive = false;
+    shadowToggle.classList.remove('active');
+    shadowStatus.textContent = '已结束';
+    progressBar.classList.remove('active');
+    return;
+  }
+
+  var sentence = sentences[currentSentenceIndex];
+  currentSentenceEl.textContent = (currentSentenceIndex + 1) + ' / ' + sentences.length;
+  progressFill.style.width = ((currentSentenceIndex + 1) / sentences.length * 100) + '%';
+
+  resetHighlights();
+  var sentenceWords = sentence.split(/\s+/);
+  sentenceWords.forEach(function(w) {
+    var cleanWord = w.replace(/[^a-zA-Z']/g, '').toLowerCase();
+    document.querySelectorAll('.word').forEach(function(el) {
+      if (el.dataset.word === cleanWord) {
+        el.classList.add('reading');
+      }
+    });
+  });
+
+  var utterance = getUtterance(sentence);
+  utterance.onend = function() {
+    currentSentenceIndex++;
+    readNextSentence();
+  };
+  synth.cancel();
+  synth.speak(utterance);
+}
+
+function stopSpeech() {
+  synth.cancel();
+}
+
+function resetHighlights() {
+  document.querySelectorAll('.word').forEach(function(el) {
+    el.classList.remove('reading');
+  });
+}
+
+// ============================================================
+// 启动
+// ============================================================
+init();
+</script>
+</body>
+</html>
